@@ -1,0 +1,159 @@
+<%- include('partials/header', { title: ' - project: ' + project.name, metadescription: 'Project details', currentRoute: 'portfolio' }) %>
+
+<section class="page-title bg-1" style="background-image: url('<%= banners.portfolio %>');">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="block text-center">
+                    <h1 class="text-capitalize mb-5 text-lg">Project Details</h1>
+
+                    <ul class="list-inline breadcumb-nav">
+                        <li class="list-inline-item"><a href="/" class="text-white">Home</a></li>
+                        <li class="list-inline-item"><span class="text-white">/</span></li>
+                        <li class="list-inline-item"><a href="/portfolio" class="text-white">Portfolio</a></li>
+                        <li class="list-inline-item"><span class="text-white">/</span></li>
+                        <li class="list-inline-item"><a href="#" class="text-white-50"><%= project.name %></a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section case-study">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7 mb-4 mb-lg-0">
+                <div class="case-ui-showcase">
+                    <%- include('partials/project_ui_preview', { project: project }) %>
+                </div>
+            </div>
+
+            <div class="col-lg-5 col-md-12">
+                <div class="case-content pl-lg-4 p-0 reveal-up reveal-delay-1">
+                    <span class="text-uppercase text-sm letter-spacing text-color font-weight-bold">Client Project</span>
+                    <h2 class="mt-2 mb-3"><%= project.name %></h2>
+                    <ul class="list-unstyled project-info-list">
+                        <% if (project.client_country) { %>
+                        <li><strong>Client Location: </strong><%= project.client_country %></li>
+                        <% } %>
+                        <% if (project.type) { %>
+                        <li><strong>Project Type: </strong><%= project.type %></li>
+                        <% } %>
+                        <% if (project.project_reviewer_name) { %>
+                        <li><strong>Client Stakeholder: </strong><%= project.project_reviewer_name %><%= project.project_reviewer_occupation ? ' — ' + project.project_reviewer_occupation : '' %></li>
+                        <% } %>
+                        <% if (project.year) { %>
+                        <li><strong>Delivered: </strong><span class="tabular-nums"><%= project.year %></span></li>
+                        <% } %>
+                    </ul>
+                    <%
+                      const pTypeLow = String(project.type || '').toLowerCase();
+                      let estPreset = 'Web Engineering';
+                      if (pTypeLow.includes('rag') || pTypeLow.includes('llm')) {
+                        estPreset = 'Private LLM & RAG';
+                      } else if (pTypeLow.includes('voice') || pTypeLow.includes('ai ') || pTypeLow.includes('chatbot')) {
+                        estPreset = 'AI Agent Development';
+                      } else if (pTypeLow.includes('mobile') || pTypeLow.includes('app')) {
+                        estPreset = 'Mobile App Development';
+                      } else if (pTypeLow.includes('treasury') || pTypeLow.includes('fintech')) {
+                        estPreset = 'Custom Software';
+                      }
+                    %>
+                    <div class="d-flex flex-wrap align-items-center mt-4" style="gap: 12px;">
+                        <a href="/contact" class="btn btn-main" data-open-estimate="<%= estPreset %>">Request Similar Build<i class="fa fa-angle-right ml-2"></i></a>
+                        <a href="/portfolio" class="btn btn-solid-border"><i class="fa fa-angle-left mr-2"></i>All Projects</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section pt-0">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
+                <div class="case-spec-card reveal-up">
+                    <div class="case-spec-icon"><i class="ti-file"></i></div>
+                    <h4 class="mb-3">Project Summary</h4>
+                    <p class="pre-line-text mb-0"><%= project.summary || 'Custom digital solution delivered by Brinotech.' %></p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
+                <div class="case-spec-card reveal-up reveal-delay-1">
+                    <div class="case-spec-icon"><i class="ti-layers-alt"></i></div>
+                    <h4 class="mb-3">Technology Stack</h4>
+                    <p class="pre-line-text mb-0"><%= project.technologies_used || 'Modern full-stack web & mobile architecture' %></p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-12">
+                <div class="case-spec-card reveal-up reveal-delay-2">
+                    <div class="case-spec-icon"><i class="ti-check-box"></i></div>
+                    <h4 class="mb-3">Key Deliverables</h4>
+                    <p class="pre-line-text mb-0"><%= project.project_features || 'Responsive UI, secure backend, and scalable deployment' %></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%
+const screenshots = [];
+for (let i = 1; i <= 9; i++) {
+  const shot = project['project_screenshot_' + i];
+  if (shot) screenshots.push(shot);
+}
+%>
+<% if (screenshots.length > 0) { %>
+<section class="section pt-0">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h3 class="reveal-up">Project Screenshots</h3>
+            </div>
+        </div>
+        <div class="row project-screenshots-gallery">
+            <% screenshots.forEach(function(shot, idx) {
+              const shotSrc = /^(https?:\/\/|\/)/i.test(shot) ? shot : '/media/' + shot;
+            %>
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="portflio-item position-relative reveal-up reveal-delay-<%= (idx % 3) + 1 %>">
+                    <a href="<%= shotSrc %>" class="popup-gallery d-block" title="<%= project.name %> - Screenshot <%= idx + 1 %>">
+                        <div class="portfolio-thumb-wrap">
+                            <img src="<%= shotSrc %>" alt="<%= project.name %> screenshot <%= idx + 1 %>" class="img-fluid" referrerpolicy="no-referrer">
+                        </div>
+                        <div class="overlay-item"><i class="ti-zoom-in"></i></div>
+                    </a>
+                </div>
+            </div>
+            <% }); %>
+        </div>
+    </div>
+</section>
+<% } %>
+
+<% if (project.project_reviewer_testimonial) {
+  const reviewerParts = String(project.project_reviewer_name || 'Client').replace(/^(Dr\.|Mr\.|Ms\.|Md\.?)\s+/i, '').trim().split(/\s+/);
+  const reviewerInitials = ((reviewerParts[0] ? reviewerParts[0][0] : 'C') + (reviewerParts[1] ? reviewerParts[1][0] : '')).toUpperCase();
+%>
+<section class="section single-testimonial bg-gray">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="single-testimonial-block text-center reveal-up">
+                    <h2 class="mb-4">Client Perspective</h2>
+                    <div class="reviewer-initials-avatar mx-auto" aria-hidden="true"><%= reviewerInitials %></div>
+                    <div class="info mb-4 mt-3">
+                        <h6 class="mb-1"><%= project.project_reviewer_name || '' %></h6>
+                        <span class="text-muted"><%= project.project_reviewer_occupation || '' %></span>
+                    </div>
+                    <blockquote><p class="case-testimonial-quote">"<%= project.project_reviewer_testimonial %>"</p></blockquote>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<% } %>
+
+<%- include('partials/footer', { currentRoute: 'portfolio' }) %>

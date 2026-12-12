@@ -1,0 +1,229 @@
+</main>
+<!-- Commercial Pre-Footer & Footer Start -->
+<footer class="footer section">
+    <div class="container">
+        <div class="footer-cta-band mb-5">
+            <div class="row align-items-center">
+                <div class="col-lg-7 mb-4 mb-lg-0">
+                    <span class="footer-cta-kicker">Start Your Next Release</span>
+                    <h3 class="text-white mt-2 mb-2">Ready to scope your software or AI platform?</h3>
+                    <p class="mb-0 footer-cta-sub">Speak with a senior engineer and receive a milestone roadmap and fixed estimate within 48 hours.</p>
+                </div>
+                <div class="col-lg-5 text-lg-right">
+                    <div class="footer-cta-actions">
+                        <a href="/contact" class="btn btn-main" data-open-estimate="Free 5-Day Technical Blueprint">Claim Free Estimate <i class="fa fa-angle-right ml-2"></i></a>
+                        <a href="/contact" class="btn btn-solid-white">Contact Team</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4 col-md-6 mb-5 mb-lg-0 pr-lg-4">
+                <div class="widget">
+                    <div class="logo mb-3">
+                        <a class="navbar-brand" href="/">
+                            <img src="/static/images/logo.png" alt="Brinotech" height="46">
+                        </a>
+                    </div>
+                    <p class="footer-desc mb-3">Custom software, web engineering, native mobile applications, and private AI platforms delivered for global enterprises since 2016.</p>
+                    <p class="footer-credentials mb-4">100% IP Ownership &middot; NDA &amp; SLA Backed &middot; EU / US Timezone Overlap</p>
+                    <%
+                      const cfg = typeof siteSettings !== 'undefined' && siteSettings ? siteSettings : {};
+                      const safePhone = cfg.phone || '+880 1787-706302';
+                      const safeTel = safePhone.replace(/[^+\d]/g, '');
+                      const safeEmail = cfg.email || 'info@brinotech.net';
+                      const safeAddress = cfg.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh';
+                      const safeHours = cfg.hours || 'Mon–Fri · 48h Scoping SLA for All New Inquiries';
+                      const safeFb = cfg.facebookUrl && /^https?:\/\//i.test(cfg.facebookUrl) ? cfg.facebookUrl : 'https://www.facebook.com/profile.php?id=61550863757847';
+                      const safeLi = cfg.linkedinUrl && /^https?:\/\//i.test(cfg.linkedinUrl) ? cfg.linkedinUrl : 'https://www.linkedin.com/company/brino-tech/';
+                    %>
+                    <ul class="list-inline footer-socials mb-0">
+                        <li class="list-inline-item"><a href="<%= safeFb %>" target="_blank" rel="noopener" aria-label="Brinotech on Facebook"><i class="ti-facebook"></i></a></li>
+                        <li class="list-inline-item"><a href="<%= safeLi %>" target="_blank" rel="noopener" aria-label="Brinotech on LinkedIn"><i class="ti-linkedin"></i></a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-2 col-6 col-md-3 mb-4 mb-lg-0">
+                <div class="widget">
+                    <h4 class="text-capitalize mb-3 mb-md-4">Capabilities</h4>
+                    <ul class="list-unstyled footer-menu lh-35">
+                        <li><a href="/services">Custom Software</a></li>
+                        <li><a href="/services">Web Engineering</a></li>
+                        <li><a href="/services">Mobile Apps</a></li>
+                        <li><a href="/services#ai-agents">AI Voice &amp; Chatbots</a></li>
+                        <li><a href="/services#private-rag">Private LLM &amp; RAG</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-2 col-6 col-md-3 mb-4 mb-lg-0">
+                <div class="widget">
+                    <h4 class="text-capitalize mb-3 mb-md-4">Company</h4>
+                    <ul class="list-unstyled footer-menu lh-35">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/portfolio">Portfolio</a></li>
+                        <li><a href="/about">About Us</a></li>
+                        <li><a href="/careers">Careers</a></li>
+                        <li><a href="/contact">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-12">
+                <div class="widget widget-contact mb-0">
+                    <h4 class="text-capitalize mb-3 mb-md-4">Direct Engineering Desk</h4>
+                    <h6><a href="tel:<%= safeTel %>"><i class="ti-mobile mr-3"></i><%= safePhone %></a></h6>
+                    <h6><a href="mailto:<%= safeEmail %>"><i class="ti-email mr-3"></i><%= safeEmail %></a></h6>
+                    <h6 class="footer-address"><a href="https://maps.google.com/?q=<%= encodeURIComponent(safeAddress) %>" target="_blank" rel="noopener"><i class="ti-location-pin mr-3"></i><%= safeAddress %></a></h6>
+                    <p class="footer-hours mb-0"><%= safeHours %></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-btm py-4 mt-5">
+            <div class="row align-items-center">
+                <div class="col-md-6 text-center text-md-left mb-2 mb-md-0">
+                    <div class="copyright">
+                        &copy; <%= new Date().getFullYear() %> <span class="text-color">Brinotech</span>. All rights reserved.
+                    </div>
+                </div>
+                <div class="col-md-6 text-center text-md-right">
+                    <ul class="list-inline footer-legal-links mb-0">
+                        <li class="list-inline-item"><a href="/terms-and-conditions">Terms &amp; Conditions</a></li>
+                        <li class="list-inline-item"><a href="/privacy">Privacy Policy</a></li>
+                        <li class="list-inline-item"><a href="/admin">Admin Portal</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<% if (currentRoute !== 'admin') { %>
+<!-- Floating Quick Estimate Trigger (Desktop/Tablet) -->
+<button type="button" class="quick-estimate-fab d-none d-md-inline-flex" id="quick-estimate-fab" data-open-estimate="Web Engineering" aria-label="Open Project Scope and Estimate Calculator">
+    <i class="ti-calculator" aria-hidden="true"></i>
+    <span>Scope &amp; Estimate</span>
+</button>
+
+<!-- Dwell-Triggered Commercial Consultation Prompt (Appears only after dwell + scroll, dismissible) -->
+<aside class="promo-popup-card" id="promo-dwell-card" role="region" aria-label="Complimentary architecture review" aria-hidden="true">
+    <button type="button" class="promo-popup-close" id="promo-dwell-close" aria-label="Dismiss consultation offer">&times;</button>
+    <span class="promo-popup-kicker">Free Discovery Offer</span>
+    <h5 class="promo-popup-title mb-2">Need a technical estimate before committing?</h5>
+    <p class="promo-popup-desc mb-3">Claim a free 5-day system blueprint &amp; milestone cost breakdown from our senior architects.</p>
+    <div class="d-flex align-items-center" style="gap: 10px;">
+        <button type="button" class="btn btn-main btn-sm" data-open-estimate="Free 5-Day Technical Blueprint">Calculate Scope</button>
+        <a href="/portfolio" class="promo-popup-secondary">View Work</a>
+    </div>
+</aside>
+<% } %>
+
+<!-- Interactive Scope & Estimate Modal Pop-Up -->
+<div class="estimate-modal-backdrop" id="estimate-modal" role="dialog" aria-modal="true" aria-labelledby="estimate-modal-title" aria-hidden="true">
+    <div class="estimate-modal-dialog">
+        <button type="button" class="estimate-modal-close" id="estimate-modal-close" aria-label="Close estimate modal">&times;</button>
+        <div class="estimate-modal-grid">
+            <div class="estimate-modal-summary">
+                <div class="estimate-summary-top">
+                    <span class="estimate-kicker">Interactive Scope Estimator</span>
+                    <h3 class="text-white mt-2 mb-2" id="estimate-modal-title">Get Your Project Blueprint &amp; Estimate</h3>
+                    <p class="estimate-summary-copy mb-4">Configure your scope to preview typical timeline and investment range, then send your brief directly to our engineering leads.</p>
+                </div>
+
+                <div class="estimate-calc-controls">
+                    <div class="estimate-calc-group mb-3">
+                        <label class="estimate-calc-label" for="est-service-select">Primary Track</label>
+                        <select id="est-service-select" class="estimate-select">
+                            <option value="Web Engineering">Web Engineering &amp; SaaS</option>
+                            <option value="Custom Software">Custom Business Software</option>
+                            <option value="Mobile App Development">Mobile App (iOS &amp; Android)</option>
+                            <option value="AI Agent Development">AI Voice &amp; Chatbot Agent</option>
+                            <option value="Private LLM & RAG">Private LLM &amp; RAG System</option>
+                        </select>
+                    </div>
+
+                    <div class="estimate-calc-group mb-3" role="group" aria-label="Build Scale">
+                        <span class="estimate-calc-label">Build Scale</span>
+                        <div class="estimate-segmented" id="est-scale-group">
+                            <button type="button" class="est-seg-btn active" data-scale="mvp" aria-pressed="true">MVP</button>
+                            <button type="button" class="est-seg-btn" data-scale="growth" aria-pressed="false">Growth</button>
+                            <button type="button" class="est-seg-btn" data-scale="enterprise" aria-pressed="false">Enterprise</button>
+                        </div>
+                    </div>
+
+                    <div class="estimate-calc-group mb-4" role="group" aria-label="Target Pace">
+                        <span class="estimate-calc-label">Target Pace</span>
+                        <div class="estimate-segmented" id="est-pace-group">
+                            <button type="button" class="est-seg-btn active" data-pace="standard" aria-pressed="true">Standard</button>
+                            <button type="button" class="est-seg-btn" data-pace="fast" aria-pressed="false">Accelerated</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="estimate-readout-box">
+                    <div class="estimate-readout-row">
+                        <div class="estimate-readout-cell">
+                            <span class="readout-label">Indicative Investment</span>
+                            <strong class="readout-val tabular-nums" id="est-budget-readout">$12k &ndash; $22k</strong>
+                        </div>
+                        <div class="estimate-readout-cell estimate-readout-cell--divider">
+                            <span class="readout-label">Typical Timeline</span>
+                            <strong class="readout-val tabular-nums" id="est-timeline-readout">6 &ndash; 8 Weeks</strong>
+                        </div>
+                    </div>
+                    <p class="estimate-readout-note mb-0" id="est-deliverable-note">Architecture blueprint, responsive React/Next.js frontend, API layer, QA &amp; cloud launch.</p>
+                </div>
+            </div>
+
+            <div class="estimate-modal-form-col">
+                <div class="estimate-modal-form-header">
+                    <h4 class="mb-1">Send Your Project Brief</h4>
+                    <p class="text-muted mb-0" style="font-size: 0.9rem; line-height: 1.5;">Direct response from a Brinotech solutions architect within 1 business day. NDA available on request.</p>
+                </div>
+
+                <div class="alert estimate-form-msg mt-3 mb-0" id="est-form-msg" role="alert" style="display: none;"></div>
+
+                <form id="estimate-modal-form" class="estimate-modal-form" novalidate>
+                    <input type="hidden" name="topic" id="est-hidden-topic" value="Web Engineering">
+                    <input type="hidden" name="subject" id="est-hidden-subject" value="Scope Estimate: Web Engineering (MVP, Standard)">
+                    <div class="estimate-form-grid-2">
+                        <div class="form-group">
+                            <label for="est-name">Full Name *</label>
+                            <input type="text" class="form-control" id="est-name" name="name" placeholder="e.g. Sarah Jenkins" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="est-email">Work Email *</label>
+                            <input type="email" class="form-control" id="est-email" name="email" placeholder="sarah@company.com" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="est-company">Company / Phone (Optional)</label>
+                        <input type="text" class="form-control" id="est-company" name="company" placeholder="Company name or WhatsApp / Phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="est-message">What are you looking to build? *</label>
+                        <textarea class="form-control" id="est-message" name="message" rows="3" placeholder="Share core workflows, integrations, or target launch date..." required></textarea>
+                    </div>
+                    <div class="estimate-modal-submit-row">
+                        <button type="submit" class="btn btn-main" id="est-submit-btn">Request 48h Estimate <i class="fa fa-angle-right ml-2"></i></button>
+                        <span class="estimate-trust-note"><i class="ti-lock" aria-hidden="true"></i> Confidential &middot; Zero Obligation</span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Core Instant Navigation & Interactions (Zero-dependency, immediate defer) -->
+<script src="/static/js/script.js?v=20261211g" defer></script>
+<!-- Optional Enhancement Plugins (deferred) -->
+<script src="/static/plugins/jquery/jquery.js" defer></script>
+<script src="/static/plugins/bootstrap/js/popper.js" defer></script>
+<script src="/static/plugins/bootstrap/js/bootstrap.min.js" defer></script>
+<script src="/static/plugins/magnific-popup/dist/jquery.magnific-popup.min.js" defer></script>
+<script src="/static/plugins/modal-video/modal-video.js" defer></script>
+</body>
+</html>

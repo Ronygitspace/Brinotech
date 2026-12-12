@@ -1,1 +1,70 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-brand: #fbac3b;
+  --color-brand-dark: #d97706;
+  --color-obsidian: #0b1120;
+  --color-slate-ink: #0f172a;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    color: #0f172a;
+    background-color: #ffffff;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    color: #0f172a;
+    text-wrap: balance;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #fbac3b;
+    outline-offset: 2px;
+  }
+}
+
+/* Specular button sweep micro-interaction */
+.btn-specular {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-specular::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%) skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+.btn-specular:hover::after {
+  transform: translateX(120%) skewX(-18deg);
+}
+
+/* Balanced aspect ratios & reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .btn-specular::after {
+    display: none;
+  }
+}

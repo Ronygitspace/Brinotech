@@ -1,0 +1,106 @@
+<%- include('partials/header', { title: ' Contact ', metadescription: ' - Contact ', currentRoute: 'contact' }) %>
+
+<section class="page-title bg-1" style="background-image: url('<%= banners.contact %>');">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="block text-center">
+          <span class="text-white">Contact Us</span>
+          <h1 class="text-capitalize mb-5 text-lg">Get in Touch</h1>
+          <ul class="list-inline breadcumb-nav">
+            <li class="list-inline-item"><a class="text-white" href="/">Home</a></li>
+            <li class="list-inline-item"><span class="text-white">/</span></li>
+            <li class="list-inline-item"><a class="text-white-50" href="#">Contact Us</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- contact form start -->
+<section class="contact-form-wrap section">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-12">
+        <span class="text-color">Send a message</span>
+        <h3 class="text-md mb-5">Contact Form</h3>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-8 mb-5 mb-lg-0 reveal-up">
+        <form action="/contact" class="contact__form" id="contact-form" method="post">
+          <!-- form message -->
+          <div class="row">
+            <div class="col-12">
+              <% if (typeof submitted !== 'undefined' && submitted) { %>
+              <div class="alert alert-success contact__msg" role="alert">Your message was sent successfully.</div>
+              <% } else { %>
+              <div class="alert alert-success contact__msg" role="alert" style="display: none">Your message was sent successfully.</div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <select class="form-control" id="exampleFormControlSelect1" name="topic">
+              <option>I Need help in ...</option>
+              <option>Software Development</option>
+              <option>Advanced Web Engineering</option>
+              <option>Mobile App Development</option>
+              <option>AI Agent Development (Voice / Chatbot)</option>
+              <option>Private LLM &amp; RAG Systems</option>
+              <option>Maintenance &amp; Support</option>
+              <option>Cost and Duration</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <input class="form-control" id="subject" name="subject" placeholder="Your Subject" type="text" required />
+          </div>
+          <div class="form-group">
+            <input class="form-control" id="name" name="name" placeholder="Your Name" type="text" required />
+          </div>
+          <div class="form-group">
+            <input class="form-control" id="email" name="email" placeholder="Email Address" type="email" required />
+          </div>
+          <div class="form-group-2 mb-4">
+            <textarea class="form-control" id="message" name="message" placeholder="Your Message" rows="4" required></textarea>
+          </div>
+          <button class="btn btn-main" name="submit" type="submit">Send Message</button>
+        </form>
+      </div>
+
+      <div class="col-lg-4 reveal-up reveal-delay-1">
+        <div class="short-info">
+          <%
+            const cSet = typeof siteSettings !== 'undefined' && siteSettings ? siteSettings : {};
+            const cPhone = cSet.phone || '+880 1787-706302';
+            const cTel = cPhone.replace(/[^+\d]/g, '');
+            const cEmail = cSet.email || 'info@brinotech.net';
+            const cAddress = cSet.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh';
+          %>
+          <ul class="list-unstyled mb-0">
+            <li>
+              <h5>Call Us</h5>
+              <a href="tel:<%= cTel %>"><%= cPhone %></a>
+            </li>
+            <li>
+              <h5>Email Us</h5>
+              <a href="mailto:<%= cEmail %>"><%= cEmail %></a>
+            </li>
+            <li class="mb-4">
+              <h5>Location</h5>
+              <%= cAddress %>
+            </li>
+            <li class="mb-0 pt-3 border-top">
+              <h5>Commercial SLA</h5>
+              <span class="d-block" style="font-size: 0.92rem; color: #475569;">Direct architect response within 1 business day &middot; Mutual NDA available upfront.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer', { currentRoute: 'contact' }) %>

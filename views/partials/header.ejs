@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%
+      const rawTitle = typeof title !== 'undefined' && title ? String(title).replace(/^\s*[-|]\s*/, '').trim() : '';
+      const rawMeta = typeof metadescription !== 'undefined' && metadescription ? String(metadescription).replace(/^\s*[-|]\s*/, '').trim() : '';
+    %>
+    <meta name="description" content="<%= rawMeta && rawMeta.toLowerCase() !== 'brinotech' ? rawMeta : 'Brinotech — Custom software engineering, web & mobile applications, AI voice & chat agents, and private LLM RAG systems.' %>">
+    <meta name="keywords" content="brinotech,brino.tech,software engineering,ai voice agent,private llm rag,web development,mobile apps">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title><%= rawTitle ? rawTitle + ' | Brinotech' : 'Brinotech — Software, Web, Mobile & AI Engineering' %></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <%
+      const activeBannerKey = currentRoute === 'index' ? 'home' : (currentRoute && banners && banners[currentRoute] ? currentRoute : 'home');
+      const preloadBannerUrl = banners && banners[activeBannerKey] ? banners[activeBannerKey] : '';
+    %>
+    <% if (preloadBannerUrl) { %>
+    <link rel="preload" as="image" href="<%= preloadBannerUrl %>" fetchpriority="high">
+    <% } %>
+    <link rel="preload" as="image" href="/static/images/logo.png">
+    <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+    <!-- Critical Css Styles -->
+    <link rel="stylesheet" href="/static/plugins/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261212a">
+    <!-- Non-blocking Icon & Modal CSS -->
+    <link rel="stylesheet" href="/static/plugins/themify/css/themify-icons.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/static/plugins/fontawesome/css/all.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/static/plugins/magnific-popup/dist/magnific-popup.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="/static/plugins/modal-video/modal-video.css" media="print" onload="this.media='all'">
+    <noscript>
+      <link rel="stylesheet" href="/static/plugins/themify/css/themify-icons.css">
+      <link rel="stylesheet" href="/static/plugins/fontawesome/css/all.css">
+    </noscript>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg py-2 py-lg-3 navigation header-padding <%= currentRoute === 'index' ? 'navbar-hero' : '' %>" id="navbar">
+    <div class="container-fluid px-0">
+        <a class="navbar-brand" href="/">
+            <img src="/static/images/logo.png" alt="Brinotech" height="40">
+        </a>
+
+        <button class="navbar-toggler collapsed" type="button" data-toggle="collapse" data-target="#navbarsExample09"
+                aria-controls="navbarsExample09" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="fa fa-bars"></span>
+        </button>
+
+        <div class="collapse navbar-collapse text-center" id="navbarsExample09">
+            <ul class="navbar-nav m-auto">
+                <li class="nav-item <%= currentRoute === 'index' ? 'active' : '' %>">
+                    <a class="nav-link" href="/">Home <span class="sr-only">(current)</span></a>
+                </li>
+                <li class="nav-item <%= currentRoute === 'services' ? 'active' : '' %>">
+                    <a class="nav-link" href="/services">Services</a>
+                </li>
+                <li class="nav-item <%= currentRoute === 'portfolio' ? 'active' : '' %>">
+                    <a class="nav-link" href="/portfolio">Portfolio</a>
+                </li>
+                <li class="nav-item <%= currentRoute === 'about' ? 'active' : '' %>">
+                    <a class="nav-link" href="/about">About</a>
+                </li>
+                <li class="nav-item <%= currentRoute === 'careers' ? 'active' : '' %>">
+                    <a class="nav-link" href="/careers">Careers</a>
+                </li>
+                <li class="nav-item <%= currentRoute === 'contact' ? 'active' : '' %>">
+                    <a class="nav-link" href="/contact">Contact</a>
+                </li>
+            </ul>
+
+            <a href="/contact" class="btn btn-solid-border d-none d-lg-inline-block header-cta-btn" data-open-estimate="Web Engineering">Get an estimate <i class="fa fa-angle-right ml-2"></i></a>
+            <div class="d-lg-none mt-3">
+                <a href="/contact" class="btn btn-main" data-open-estimate="Web Engineering">Get an estimate <i class="fa fa-angle-right ml-2"></i></a>
+            </div>
+        </div>
+    </div>
+</nav>
+<main id="app-main" data-route="<%= typeof currentRoute !== 'undefined' ? currentRoute : '' %>">

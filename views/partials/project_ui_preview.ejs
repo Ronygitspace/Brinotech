@@ -1,0 +1,19 @@
+<%
+  const rawThumb = project.project_thumbnail || '';
+  const thumbSrc = rawThumb
+    ? (/^(https?:\/\/|\/)/i.test(rawThumb) ? rawThumb : '/media/' + rawThumb)
+    : '/static/images/portfolio/1.jpg';
+%>
+<div class="portfolio-img-frame">
+  <img
+    src="<%= thumbSrc %>"
+    alt="<%= project.name %><%= project.client_country ? ' — ' + project.client_country : '' %>"
+    class="img-fluid"
+    decoding="async"
+    referrerpolicy="no-referrer"
+    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+  >
+  <div class="portfolio-img-fallback" aria-hidden="true" style="display: none;">
+    <span><%= project.name %></span>
+  </div>
+</div>

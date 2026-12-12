@@ -1,0 +1,605 @@
+<%- include('partials/header', { title: ' - Admin Portal', metadescription: 'Brinotech Admin', currentRoute: 'admin' }) %>
+
+<section class="page-title bg-1" style="background-image: url('<%= banners.legal %>');">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="block text-center">
+                    <span class="text-white">Content &amp; Operations Management</span>
+                    <h1 class="text-capitalize mb-4 text-lg">Brinotech Admin Portal</h1>
+                    <ul class="list-inline breadcumb-nav">
+                        <li class="list-inline-item"><a href="/" class="text-white">Home</a></li>
+                        <li class="list-inline-item"><span class="text-white">/</span></li>
+                        <li class="list-inline-item"><a href="/admin" class="text-white-50">Admin Portal</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="admin-section">
+    <div class="container">
+        <% if (typeof errorNotice !== 'undefined' && errorNotice) { %>
+        <div class="alert alert-danger mb-4" role="alert">
+            <%= errorNotice %>
+        </div>
+        <% } %>
+
+        <% if (typeof notice !== 'undefined' && notice) { %>
+        <div class="alert alert-success mb-4" role="alert">
+            <%= notice %>
+        </div>
+        <% } %>
+
+        <% if (typeof bannerNotice !== 'undefined' && bannerNotice) { %>
+        <div class="alert alert-success mb-4" role="alert">
+            Banner for <strong><%= bannerNotice %></strong> updated successfully.
+        </div>
+        <% } %>
+
+        <% if (!isAuthenticated) { %>
+            <div class="admin-auth-card">
+                <% if (authMode === 'unclaimed') { %>
+                    <span class="admin-auth-kicker">First-Time Workspace Setup</span>
+                    <h2 class="mb-2" style="font-size: 1.65rem;">Set Admin Passcode</h2>
+                    <p class="text-muted mb-4" style="font-size: 0.94rem; line-height: 1.6;">
+                        Create a private admin passcode to manage portfolio projects, page banners, phone number, office address, and client inquiries.
+                    </p>
+                    <form action="/admin/setup" method="post">
+                        <div class="form-group mb-3">
+                            <label for="setup-password">New Admin Passcode (min. 6 characters) *</label>
+                            <input id="setup-password" type="password" name="password" class="form-control" minlength="6" required autocomplete="new-password" placeholder="Enter strong passcode">
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="setup-confirm">Confirm Passcode *</label>
+                            <input id="setup-confirm" type="password" name="confirmPassword" class="form-control" minlength="6" required autocomplete="new-password" placeholder="Re-enter passcode">
+                        </div>
+                        <button type="submit" class="btn btn-main btn-block">Claim Admin Access &amp; Sign In</button>
+                    </form>
+                <% } else { %>
+                    <span class="admin-auth-kicker">Protected Workspace</span>
+                    <h2 class="mb-2" style="font-size: 1.65rem;">Admin Sign In</h2>
+                    <p class="text-muted mb-4" style="font-size: 0.94rem; line-height: 1.6;">
+                        Enter your Brinotech admin passcode to add portfolio projects, update banners, or edit contact details.
+                    </p>
+                    <form action="/admin/login" method="post">
+                        <div class="form-group mb-4">
+                            <label for="login-password">Admin Passcode *</label>
+                            <input id="login-password" type="password" name="password" class="form-control" required autocomplete="current-password" placeholder="Enter admin passcode">
+                        </div>
+                        <button type="submit" class="btn btn-main btn-block">Sign In to Admin Portal</button>
+                    </form>
+                <% } %>
+            </div>
+        <% } else { %>
+            <%
+              const currentTab = ['projects', 'banners', 'settings', 'inquiries'].includes(activeTab) ? activeTab : 'projects';
+              const bannerPages = [
+                { key: 'home', label: 'Home Hero Banner', route: '/' },
+                { key: 'about', label: 'About Us Banner', route: '/about' },
+                { key: 'services', label: 'Services Banner', route: '/services' },
+                { key: 'portfolio', label: 'Portfolio & Case Studies', route: '/portfolio' },
+                { key: 'contact', label: 'Contact Page Banner', route: '/contact' },
+                { key: 'careers', label: 'Careers Page Banner', route: '/careers' },
+                { key: 'legal', label: 'Terms, Privacy & Admin', route: '/terms-and-conditions' }
+              ];
+              const cfg = siteSettings || {};
+            %>
+
+            <div class="admin-workspace-bar">
+                <div>
+                    <span class="admin-auth-kicker" style="color: #fbac3b;">Live Site Administration</span>
+                    <h2 class="text-white mb-1" style="font-size: 1.55rem;">Brinotech Site Control</h2>
+                    <p class="mb-0 text-white-50" style="font-size: 0.88rem;">Changes save immediately across all public pages and footer contacts.</p>
+                </div>
+                <div class="admin-kpi-strip">
+                    <div class="admin-kpi-box">
+                        <span>Portfolio</span>
+                        <strong class="tabular-nums"><%= projects.length %></strong>
+                    </div>
+                    <div class="admin-kpi-box">
+                        <span>Banners</span>
+                        <strong class="tabular-nums"><%= bannerPages.length %></strong>
+                    </div>
+                    <div class="admin-kpi-box">
+                        <span>Inquiries</span>
+                        <strong class="tabular-nums"><%= inquiries.length %></strong>
+                    </div>
+                    <form action="/admin/logout" method="post" class="mb-0">
+                        <button type="submit" class="btn btn-outline-light btn-sm" style="padding: 10px 16px;">Sign Out</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="admin-tabs" role="tablist" aria-label="Admin Sections">
+                <button type="button" class="admin-tab-btn <%= currentTab === 'projects' ? 'active' : '' %>" data-admin-tab="projects" role="tab" aria-selected="<%= currentTab === 'projects' ? 'true' : 'false' %>">
+                    <i class="ti-briefcase" aria-hidden="true"></i> Portfolio Projects (<%= projects.length %>)
+                </button>
+                <button type="button" class="admin-tab-btn <%= currentTab === 'banners' ? 'active' : '' %>" data-admin-tab="banners" role="tab" aria-selected="<%= currentTab === 'banners' ? 'true' : 'false' %>">
+                    <i class="ti-image" aria-hidden="true"></i> Page Banners (<%= bannerPages.length %>)
+                </button>
+                <button type="button" class="admin-tab-btn <%= currentTab === 'settings' ? 'active' : '' %>" data-admin-tab="settings" role="tab" aria-selected="<%= currentTab === 'settings' ? 'true' : 'false' %>">
+                    <i class="ti-location-pin" aria-hidden="true"></i> Contact &amp; Office Address
+                </button>
+                <button type="button" class="admin-tab-btn <%= currentTab === 'inquiries' ? 'active' : '' %>" data-admin-tab="inquiries" role="tab" aria-selected="<%= currentTab === 'inquiries' ? 'true' : 'false' %>">
+                    <i class="ti-email" aria-hidden="true"></i> Inquiries (<%= inquiries.length %>)
+                </button>
+            </div>
+
+            <!-- TAB 1: PORTFOLIO PROJECTS -->
+            <div class="admin-tab-panel" data-tab-panel="projects" style="<%= currentTab === 'projects' ? '' : 'display: none;' %>">
+                <div class="admin-panel-card mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap: 10px;">
+                        <div>
+                            <h3 class="mb-1" style="font-size: 1.35rem;">Add New Portfolio Project</h3>
+                            <p class="text-muted mb-0" style="font-size: 0.9rem;">Upload clean software, web, or mobile UI screenshots directly or provide an image URL.</p>
+                        </div>
+                        <a href="/portfolio" target="_blank" rel="noopener" class="btn btn-solid-border btn-sm">View Public Portfolio</a>
+                    </div>
+
+                    <datalist id="project-type-presets">
+                        <option value="Web Platform & SaaS"></option>
+                        <option value="Mobile App (iOS, Android)"></option>
+                        <option value="AI Voice & Chatbot Agent"></option>
+                        <option value="Private LLM & RAG"></option>
+                        <option value="Custom Software"></option>
+                    </datalist>
+
+                    <form action="/admin/projects" method="post" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label for="add-name">Project Name *</label>
+                                <input id="add-name" type="text" name="name" class="form-control" required placeholder="e.g. FinTech Treasury Suite">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="add-country">Client Location</label>
+                                <input id="add-country" type="text" name="client_country" class="form-control" placeholder="e.g. Germany (Berlin)">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="add-type">Category / Type *</label>
+                                <input id="add-type" type="text" name="type" list="project-type-presets" class="form-control" required placeholder="e.g. Mobile App, Web, AI">
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label for="add-year">Year</label>
+                                <input id="add-year" type="number" name="year" class="form-control" value="2026" min="2015" max="2035">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="add-summary">Project Summary *</label>
+                            <textarea id="add-summary" name="summary" class="form-control" rows="3" required placeholder="Describe what Brinotech engineered, key architectural choices, and business impact..."></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label for="add-tech">Technologies Used</label>
+                                <input id="add-tech" type="text" name="technologies_used" class="form-control" placeholder="TypeScript, Next.js, Python, PostgreSQL, Redis">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="add-features">Key Deliverables (one per line)</label>
+                                <textarea id="add-features" name="project_features" class="form-control" rows="2" placeholder="1. Real-time order pipeline&#10;2. Automated invoicing"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label for="add-thumb-file">Upload Cover Thumbnail (JPG/PNG/WebP)</label>
+                                <input id="add-thumb-file" type="file" name="thumbnailFile" accept="image/*" class="form-control-file small pt-1">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="add-thumb-url">Or Existing Path / Image URL</label>
+                                <input id="add-thumb-url" type="text" name="project_thumbnail" class="form-control" placeholder="/src/assets/images/... or https://...">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="add-shots-file">Upload Project Screenshots (up to 6)</label>
+                                <input id="add-shots-file" type="file" name="screenshotFiles" accept="image/*" multiple class="form-control-file small pt-1">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label for="add-rev-name">Client Stakeholder Name</label>
+                                <input id="add-rev-name" type="text" name="project_reviewer_name" class="form-control" placeholder="Optional">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="add-rev-role">Stakeholder Title &amp; Company</label>
+                                <input id="add-rev-role" type="text" name="project_reviewer_occupation" class="form-control" placeholder="Optional">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="add-rev-quote">Client Testimonial</label>
+                                <input id="add-rev-quote" type="text" name="project_reviewer_testimonial" class="form-control" placeholder="Optional quote">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-main">Publish to Portfolio</button>
+                    </form>
+                </div>
+
+                <div class="admin-panel-card">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3" style="gap: 12px;">
+                        <h3 class="mb-0" style="font-size: 1.3rem;">Published Portfolio (<%= projects.length %>)</h3>
+                        <div style="min-width: 260px;">
+                            <input type="search" id="admin-project-search" class="form-control" placeholder="Filter projects by name, type, country...">
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover admin-table" id="admin-projects-table">
+                            <thead>
+                                <tr>
+                                    <th>Preview</th>
+                                    <th>ID</th>
+                                    <th>Project</th>
+                                    <th>Type &amp; Location</th>
+                                    <th>Year</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% projects.forEach(function(p) {
+                                  const pThumb = p.project_thumbnail
+                                    ? (/^(https?:\/\/|\/)/i.test(p.project_thumbnail) ? p.project_thumbnail : '/media/' + p.project_thumbnail)
+                                    : '/static/images/portfolio/1.jpg';
+                                %>
+                                <tr data-search="<%= (p.name + ' ' + (p.type || '') + ' ' + (p.client_country || '') + ' ' + (p.technologies_used || '')).toLowerCase() %>">
+                                    <td>
+                                        <img src="<%= pThumb %>" alt="<%= p.name %>" class="admin-thumb-mini">
+                                    </td>
+                                    <td class="tabular-nums">#<%= p.id %></td>
+                                    <td>
+                                        <a href="/projects/<%= p.id %>/" target="_blank" rel="noopener" class="font-weight-bold text-dark"><%= p.name %></a>
+                                    </td>
+                                    <td>
+                                        <div><%= p.type || 'Custom Build' %></div>
+                                        <% if (p.client_country) { %><small class="text-muted"><%= p.client_country %></small><% } %>
+                                    </td>
+                                    <td class="tabular-nums"><%= p.year || '—' %></td>
+                                    <td style="white-space: nowrap;">
+                                        <button type="button" class="btn btn-sm btn-outline-dark mr-1 js-edit-project" data-project="<%= encodeURIComponent(JSON.stringify(p)) %>">Edit</button>
+                                        <form action="/admin/projects/<%= p.id %>/delete" method="post" class="d-inline js-confirm-delete" data-confirm-label="Delete project &quot;<%= p.name %>&quot;?">
+                                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: PAGE BANNERS -->
+            <div class="admin-tab-panel" data-tab-panel="banners" style="<%= currentTab === 'banners' ? '' : 'display: none;' %>">
+                <div class="admin-panel-card">
+                    <h3 class="mb-2" style="font-size: 1.35rem;">Website Hero &amp; Page Banners</h3>
+                    <p class="text-muted mb-4" style="font-size: 0.92rem;">Upload a new landscape photo or paste an image URL/path to replace any page banner across the site.</p>
+                    <div class="row">
+                        <% bannerPages.forEach(function(item) { %>
+                        <div class="col-lg-4 col-md-6 mb-4">
+                            <div class="admin-banner-card h-100 d-flex flex-column">
+                                <div class="admin-banner-preview">
+                                    <img src="<%= banners[item.key] %>" alt="<%= item.label %>">
+                                </div>
+                                <div class="p-3 d-flex flex-column flex-grow-1">
+                                    <h5 class="mb-1" style="font-size: 1.05rem;"><%= item.label %></h5>
+                                    <p class="text-muted small mb-3"><a href="<%= item.route %>" target="_blank" rel="noopener"><%= item.route %></a></p>
+                                    <form action="/admin/banners/<%= item.key %>" method="post" enctype="multipart/form-data" class="mt-auto">
+                                        <div class="form-group mb-2">
+                                            <label class="small mb-1" for="bannerFile-<%= item.key %>">Upload Image</label>
+                                            <input id="bannerFile-<%= item.key %>" type="file" name="bannerFile" accept="image/*" class="form-control-file small">
+                                        </div>
+                                        <div class="form-group mb-3">
+                                            <label class="small mb-1" for="bannerUrl-<%= item.key %>">Or Image Path / URL</label>
+                                            <input id="bannerUrl-<%= item.key %>" type="text" name="bannerUrl" class="form-control form-control-sm" value="<%= banners[item.key] %>" placeholder="/src/assets/images/... or https://...">
+                                        </div>
+                                        <button type="submit" class="btn btn-main btn-sm btn-block">Save Banner</button>
+                                    </form>
+                                    <form action="/admin/banners/<%= item.key %>/reset" method="post" class="mt-2">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm btn-block text-capitalize">Reset Default</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <% }); %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: CONTACT NUMBER & OFFICE ADDRESS -->
+            <div class="admin-tab-panel" data-tab-panel="settings" style="<%= currentTab === 'settings' ? '' : 'display: none;' %>">
+                <div class="row">
+                    <div class="col-lg-7 mb-4 mb-lg-0">
+                        <div class="admin-panel-card h-100">
+                            <h3 class="mb-2" style="font-size: 1.35rem;">Contact Number &amp; Office Address</h3>
+                            <p class="text-muted mb-4" style="font-size: 0.92rem;">Update phone numbers, email, office location, and social links across the footer and Contact page.</p>
+                            <form action="/admin/settings" method="post">
+                                <div class="row">
+                                    <div class="col-md-6 form-group">
+                                        <label for="set-phone">Phone / WhatsApp Number *</label>
+                                        <input id="set-phone" type="text" name="phone" class="form-control" required value="<%= cfg.phone || '' %>" placeholder="+880 1787-706302">
+                                    </div>
+                                    <div class="col-md-6 form-group">
+                                        <label for="set-email">Primary Contact Email *</label>
+                                        <input id="set-email" type="email" name="email" class="form-control" required value="<%= cfg.email || '' %>" placeholder="info@brinotech.net">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="set-address">Office Street Address *</label>
+                                    <input id="set-address" type="text" name="address" class="form-control" required value="<%= cfg.address || '' %>" placeholder="House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh">
+                                </div>
+                                <div class="form-group">
+                                    <label for="set-hours">Business Hours / Scoping SLA</label>
+                                    <input id="set-hours" type="text" name="hours" class="form-control" value="<%= cfg.hours || '' %>" placeholder="Mon–Fri · 48h Scoping SLA for All New Inquiries">
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 form-group">
+                                        <label for="set-fb">Facebook URL</label>
+                                        <input id="set-fb" type="url" name="facebookUrl" class="form-control" value="<%= cfg.facebookUrl || '' %>" placeholder="https://www.facebook.com/...">
+                                    </div>
+                                    <div class="col-md-6 form-group">
+                                        <label for="set-li">LinkedIn URL</label>
+                                        <input id="set-li" type="url" name="linkedinUrl" class="form-control" value="<%= cfg.linkedinUrl || '' %>" placeholder="https://www.linkedin.com/...">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-main">Save Contact &amp; Office Settings</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="admin-settings-preview h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <strong>Live Public Display Preview</strong>
+                                <h4 class="text-white mt-2 mb-4" style="font-size: 1.25rem;">Direct Engineering Desk</h4>
+                                <div class="mb-3">
+                                    <div class="text-white-50 small">Phone Number</div>
+                                    <div class="text-white font-weight-bold"><%= cfg.phone || '' %></div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="text-white-50 small">Email Address</div>
+                                    <div class="text-white font-weight-bold"><%= cfg.email || '' %></div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="text-white-50 small">Office Address</div>
+                                    <div class="text-white"><%= cfg.address || '' %></div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="text-white-50 small">Availability</div>
+                                    <div class="text-white-50 small"><%= cfg.hours || '' %></div>
+                                </div>
+                            </div>
+                            <div class="pt-3" style="border-top: 1px solid rgba(255,255,255,0.1);">
+                                <a href="/contact" target="_blank" rel="noopener" class="btn btn-solid-white btn-sm">Open Public Contact Page</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: INQUIRIES -->
+            <div class="admin-tab-panel" data-tab-panel="inquiries" style="<%= currentTab === 'inquiries' ? '' : 'display: none;' %>">
+                <div class="admin-panel-card">
+                    <h3 class="mb-3" style="font-size: 1.35rem;">Client Inquiries &amp; Scope Briefs (<%= inquiries.length %>)</h3>
+                    <% if (inquiries.length === 0) { %>
+                        <p class="text-muted mb-0">No contact inquiries or scope briefs submitted yet.</p>
+                    <% } else { %>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Track</th>
+                                        <th>Client</th>
+                                        <th>Subject &amp; Brief</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% inquiries.forEach(function(inq) { %>
+                                    <tr>
+                                        <td class="tabular-nums" style="white-space: nowrap;"><%= inq.created_at %></td>
+                                        <td><%= inq.topic || 'General' %></td>
+                                        <td>
+                                            <div class="font-weight-bold"><%= inq.name %></div>
+                                            <small class="text-muted"><%= inq.email %></small>
+                                        </td>
+                                        <td>
+                                            <div class="font-weight-bold mb-1"><%= inq.subject || 'Project Inquiry' %></div>
+                                            <div class="small text-muted pre-line-text"><%= inq.message %></div>
+                                        </td>
+                                        <td>
+                                            <form action="/admin/inquiries/<%= inq.id %>/delete" method="post" class="js-confirm-delete" data-confirm-label="Remove inquiry from &quot;<%= inq.name %>&quot;?">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <% }); %>
+                                </tbody>
+                            </table>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+
+            <!-- EDIT PROJECT MODAL -->
+            <div class="admin-edit-backdrop" id="admin-edit-modal" role="dialog" aria-modal="true" aria-labelledby="admin-edit-title" aria-hidden="true">
+                <div class="admin-edit-dialog">
+                    <button type="button" class="admin-edit-close" id="admin-edit-close" aria-label="Close edit project dialog">&times;</button>
+                    <h3 id="admin-edit-title" class="mb-1" style="font-size: 1.35rem;">Edit Portfolio Project</h3>
+                    <p class="text-muted small mb-3">Update project copy, replace the cover thumbnail, or upload new gallery screenshots.</p>
+                    <form id="admin-edit-form" action="/admin/projects/0/edit" method="post" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="col-md-5 form-group">
+                                <label for="edit-name">Project Name *</label>
+                                <input id="edit-name" type="text" name="name" class="form-control" required>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="edit-country">Client Location</label>
+                                <input id="edit-country" type="text" name="client_country" class="form-control">
+                            </div>
+                            <div class="col-md-3 form-group">
+                                <label for="edit-year">Year</label>
+                                <input id="edit-year" type="number" name="year" class="form-control">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label for="edit-type">Project Type / Category</label>
+                                <input id="edit-type" type="text" name="type" list="project-type-presets" class="form-control">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="edit-tech">Technologies Used</label>
+                                <input id="edit-tech" type="text" name="technologies_used" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-summary">Summary *</label>
+                            <textarea id="edit-summary" name="summary" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-features">Key Deliverables</label>
+                            <textarea id="edit-features" name="project_features" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label for="edit-thumb-file">Replace Thumbnail File</label>
+                                <input id="edit-thumb-file" type="file" name="thumbnailFile" accept="image/*" class="form-control-file small pt-1">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="edit-thumb-url">Thumbnail Path / URL</label>
+                                <input id="edit-thumb-url" type="text" name="project_thumbnail" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="edit-shots-file">Replace Screenshots (up to 6)</label>
+                                <input id="edit-shots-file" type="file" name="screenshotFiles" accept="image/*" multiple class="form-control-file small pt-1">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label for="edit-rev-name">Reviewer Name</label>
+                                <input id="edit-rev-name" type="text" name="project_reviewer_name" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="edit-rev-role">Reviewer Role</label>
+                                <input id="edit-rev-role" type="text" name="project_reviewer_occupation" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label for="edit-rev-quote">Testimonial</label>
+                                <input id="edit-rev-quote" type="text" name="project_reviewer_testimonial" class="form-control">
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end" style="gap: 10px;">
+                            <button type="button" class="btn btn-outline-secondary" id="admin-edit-cancel">Cancel</button>
+                            <button type="submit" class="btn btn-main">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+            (function () {
+                var tabBtns = document.querySelectorAll(".admin-tab-btn");
+                var tabPanels = document.querySelectorAll(".admin-tab-panel");
+                tabBtns.forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                        var target = btn.getAttribute("data-admin-tab");
+                        tabBtns.forEach(function (b) {
+                            var on = b === btn;
+                            b.classList.toggle("active", on);
+                            b.setAttribute("aria-selected", on ? "true" : "false");
+                        });
+                        tabPanels.forEach(function (p) {
+                            p.style.display = p.getAttribute("data-tab-panel") === target ? "" : "none";
+                        });
+                        if (window.history && window.history.replaceState) {
+                            window.history.replaceState(null, "", "/admin?tab=" + encodeURIComponent(target));
+                        }
+                    });
+                });
+
+                var searchInput = document.getElementById("admin-project-search");
+                var rows = document.querySelectorAll("#admin-projects-table tbody tr");
+                if (searchInput) {
+                    searchInput.addEventListener("input", function () {
+                        var q = (searchInput.value || "").trim().toLowerCase();
+                        rows.forEach(function (r) {
+                            var hay = r.getAttribute("data-search") || "";
+                            r.style.display = !q || hay.indexOf(q) !== -1 ? "" : "none";
+                        });
+                    });
+                }
+
+                document.querySelectorAll(".js-confirm-delete").forEach(function (form) {
+                    form.addEventListener("submit", function (e) {
+                        var btn = form.querySelector("button[type='submit']");
+                        if (!btn) return;
+                        if (btn.getAttribute("data-armed") !== "1") {
+                            e.preventDefault();
+                            btn.setAttribute("data-armed", "1");
+                            btn.textContent = "Confirm?";
+                            window.setTimeout(function () {
+                                btn.removeAttribute("data-armed");
+                                btn.textContent = btn.classList.contains("btn-danger") ? "Delete" : "Remove";
+                            }, 3500);
+                        }
+                    });
+                });
+
+                var modal = document.getElementById("admin-edit-modal");
+                var editForm = document.getElementById("admin-edit-form");
+                var closeBtn = document.getElementById("admin-edit-close");
+                var cancelBtn = document.getElementById("admin-edit-cancel");
+
+                function closeEditModal() {
+                    if (!modal) return;
+                    modal.classList.remove("is-open");
+                    modal.setAttribute("aria-hidden", "true");
+                }
+                if (closeBtn) closeBtn.addEventListener("click", closeEditModal);
+                if (cancelBtn) cancelBtn.addEventListener("click", closeEditModal);
+                if (modal) {
+                    modal.addEventListener("click", function (e) {
+                        if (e.target === modal) closeEditModal();
+                    });
+                }
+                document.addEventListener("keydown", function (e) {
+                    if (e.key === "Escape") closeEditModal();
+                });
+
+                document.querySelectorAll(".js-edit-project").forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                        var raw = btn.getAttribute("data-project") || "";
+                        var p;
+                        try {
+                            p = JSON.parse(decodeURIComponent(raw));
+                        } catch (_err) {
+                            return;
+                        }
+                        if (!p || !editForm || !modal) return;
+                        editForm.setAttribute("action", "/admin/projects/" + encodeURIComponent(String(p.id)) + "/edit");
+                        document.getElementById("edit-name").value = p.name || "";
+                        document.getElementById("edit-country").value = p.client_country || "";
+                        document.getElementById("edit-year").value = p.year || "";
+                        document.getElementById("edit-type").value = p.type || "";
+                        document.getElementById("edit-tech").value = p.technologies_used || "";
+                        document.getElementById("edit-summary").value = p.summary || "";
+                        document.getElementById("edit-features").value = p.project_features || "";
+                        document.getElementById("edit-thumb-url").value = p.project_thumbnail || "";
+                        document.getElementById("edit-rev-name").value = p.project_reviewer_name || "";
+                        document.getElementById("edit-rev-role").value = p.project_reviewer_occupation || "";
+                        document.getElementById("edit-rev-quote").value = p.project_reviewer_testimonial || "";
+                        var f1 = document.getElementById("edit-thumb-file");
+                        var f2 = document.getElementById("edit-shots-file");
+                        if (f1) f1.value = "";
+                        if (f2) f2.value = "";
+                        modal.classList.add("is-open");
+                        modal.setAttribute("aria-hidden", "false");
+                    });
+                });
+            })();
+            </script>
+        <% } %>
+    </div>
+</section>
+
+<%- include('partials/footer', { currentRoute: 'admin' }) %>

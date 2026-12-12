@@ -1,0 +1,90 @@
+<%- include('partials/header', { title: 'Portfolio', metadescription: ' - Portfolio', currentRoute: 'portfolio' }) %>
+
+<section class="page-title bg-1" style="background-image: url('<%= banners.portfolio %>');">
+  <div class="container">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="block text-center">
+          <span class="text-white text-capitalize">Portfolio</span>
+          <h1 class="text-capitalize mb-5 text-lg">Delivered Client Work</h1>
+
+          <ul class="list-inline breadcumb-nav">
+            <li class="list-inline-item"><a href="/" class="text-white">Home</a></li>
+            <li class="list-inline-item"><span class="text-white">/</span></li>
+            <li class="list-inline-item"><a href="#" class="text-white-50">Portfolio</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- section portfolio start -->
+<section class="section portfolio">
+	<div class="container">
+		<div class="row justify-content-center">
+			<div class="col-lg-9">
+				<div class="heading text-center reveal-up mb-4">
+					<h2 class="mb-3">Our Recent Projects</h2>
+					<p>Explore custom web platforms, mobile commerce applications, financial systems, and AI tools delivered by Brinotech for clients worldwide.</p>
+				</div>
+				<div class="portfolio-filter-bar text-center mb-5 reveal-up" role="tablist" aria-label="Filter projects by category">
+					<span class="portfolio-filter-indicator" aria-hidden="true"></span>
+					<button type="button" class="portfolio-filter-btn active" data-filter="all">All Projects</button>
+					<button type="button" class="portfolio-filter-btn" data-filter="commerce">eCommerce &amp; Mobile</button>
+					<button type="button" class="portfolio-filter-btn" data-filter="ai">AI Agents &amp; Private LLM</button>
+					<button type="button" class="portfolio-filter-btn" data-filter="enterprise">Enterprise &amp; FinTech</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="container">
+		<div class="row" id="portfolio-grid">
+			<% projects.forEach(function(project, idx) {
+			  const typeLower = (project.type || '').toLowerCase();
+			  let cat = 'enterprise';
+			  if (typeLower.includes('ai ') || typeLower.includes('voice') || typeLower.includes('rag') || typeLower.includes('llm')) {
+			    cat = 'ai';
+			  } else if (typeLower.includes('commerce') || typeLower.includes('ecommerce') || typeLower.includes('booking') || typeLower.includes('learning') || typeLower.includes('medical health app')) {
+			    cat = 'commerce';
+			  }
+			%>
+			<div class="col-lg-4 col-md-6 mb-4 portfolio-card-col" data-category="<%= cat %>">
+				<article class="portfolio-case-card h-100 reveal-up reveal-delay-<%= (idx % 3) + 1 %>">
+					<a href="/projects/<%= project.id %>/" class="portfolio-case-link d-flex flex-column h-100">
+						<div class="portfolio-case-media">
+							<%- include('partials/project_ui_preview', { project: project }) %>
+						</div>
+						<div class="portfolio-case-body portfolio-case-body--title-only d-flex align-items-center justify-content-between mt-auto">
+							<h3 class="portfolio-case-title mb-0"><%= project.name %></h3>
+							<span class="portfolio-title-arrow" aria-hidden="true"><i class="fa fa-angle-right"></i></span>
+						</div>
+					</a>
+				</article>
+			</div>
+			<% }); %>
+		</div>
+	</div>
+</section>
+
+<section class="cta-2 bg-light">
+	<div class="container">
+		<div class="cta-block py-5">
+			<div class="row align-items-center reveal-up">
+				<div class="col-lg-7">
+					<span class="text-color">Custom Project Scoping</span>
+					<h2 class="mt-2 mb-4 mb-lg-0">Planning a similar web, mobile, or AI platform?</h2>
+				</div>
+				<div class="col-lg-5 text-lg-right">
+					<div class="d-flex flex-wrap justify-content-lg-end" style="gap: 12px;">
+						<button type="button" class="btn btn-main" data-open-estimate="Web Engineering">Estimate Your Build <i class="fa fa-angle-right ml-2"></i></button>
+						<a href="/services" class="btn btn-solid-border">View Services</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<%- include('partials/footer', { currentRoute: 'portfolio' }) %>
