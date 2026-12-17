@@ -208,6 +208,116 @@ function normalizeInquiryRow(row: Record<string, unknown>): Inquiry {
   };
 }
 
+function toIsoTimestamp(raw?: string | null): string {
+  const val = String(raw || '').trim();
+  if (!val) return new Date().toISOString();
+  const normalized = val.includes('T') ? val : `${val.replace(' ', 'T')}Z`;
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : new Date().toISOString();
+}
+
+function emptyToNull(val?: string | null): string | null {
+  if (val === undefined || val === null) return null;
+  const trimmed = String(val).trim();
+  return trimmed ? trimmed : null;
+}
+
+let seedVerified = false;
+let activeSeedPromise: Promise<void> | null = null;
+
+async function ensureSupabaseSeeded(): Promise<void> {
+  if (!supabase || seedVerified) return;
+  if (activeSeedPromise) {
+    await activeSeedPromise;
+    return;
+  }
+
+  activeSeedPromise = (async () => {
+    try {
+      const localDb = readLocalDb();
+
+      // 1. Seed projects only if Supabase projects table is completely empty
+      const { count, error: countErr } = await supabase
+        .from('projects')
+        .select('id', { count: 'exact', head: true });
+
+      if (countErr) {
+        console.warn('[Supabase Seed] Could not check projects table:', countErr.message);
+        return;
+      }
+
+      if ((count ?? 0) === 0 && localDb.projects.length > 0) {
+        const rows = localDb.projects.map((p) => ({
+          id: p.id,
+          name: p.name,
+          type: emptyToNull(p.type),
+          client_country: emptyToNull(p.client_country),
+          summary: p.summary,
+          project_thumbnail: emptyToNull(p.project_thumbnail),
+          year: p.year ?? null,
+          technologies_used: emptyToNull(p.technologies_used),
+          project_features: emptyToNull(p.project_features),
+          project_screenshot_1: emptyToNull(p.project_screenshot_1),
+          project_screenshot_2: emptyToNull(p.project_screenshot_2),
+          project_screenshot_3: emptyToNull(p.project_screenshot_3),
+          project_screenshot_4: emptyToNull(p.project_screenshot_4),
+          project_screenshot_5: emptyToNull(p.project_screenshot_5),
+          project_screenshot_6: emptyToNull(p.project_screenshot_6),
+          project_screenshot_7: emptyToNull(p.project_screenshot_7),
+          project_screenshot_8: emptyToNull(p.project_screenshot_8),
+          project_screenshot_9: emptyToNull(p.project_screenshot_9),
+          project_reviewer_name: emptyToNull(p.project_reviewer_name),
+          project_reviewer_occupation: emptyToNull(p.project_reviewer_occupation),
+          project_reviewer_testimonial: emptyToNull(p.project_reviewer_testimonial),
+          created_at: toIsoTimestamp(p.created_at),
+        }));
+
+        const { error: seedErr } = await supabase
+          .from('projects')
+          .upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+
+        if (seedErr) {
+          console.error('[Supabase Seed] Failed to seed projects:', seedErr.message);
+          return;
+        }
+        console.log(`[Supabase Seed] Seeded ${rows.length} portfolio projects from data/db.json.`);
+      }
+
+      // 2. Ensure site_settings singleton exists with defaults/local banners
+      const { data: existingSettings, error: settingsCheckErr } = await supabase
+        .from('site_settings')
+        .select('id, banners')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (!settingsCheckErr && !existingSettings) {
+        await supabase.from('site_settings').upsert(
+          {
+            id: 1,
+            phone: localDb.siteSettings.phone || DEFAULT_SITE_SETTINGS.phone,
+            email: localDb.siteSettings.email || DEFAULT_SITE_SETTINGS.email,
+            address: localDb.siteSettings.address || DEFAULT_SITE_SETTINGS.address,
+            hours: localDb.siteSettings.hours || DEFAULT_SITE_SETTINGS.hours,
+            facebook_url: localDb.siteSettings.facebookUrl || DEFAULT_SITE_SETTINGS.facebookUrl,
+            linkedin_url: localDb.siteSettings.linkedinUrl || DEFAULT_SITE_SETTINGS.linkedinUrl,
+            banners: localDb.banners || DEFAULT_BANNERS,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+      }
+
+      seedVerified = true;
+    } catch (err) {
+      console.warn('[Supabase Seed] Unexpected error during seed check:', err);
+    } finally {
+      activeSeedPromise = null;
+    }
+  })();
+
+  await activeSeedPromise;
+}
+
 async function getSiteConfig(): Promise<{ siteSettings: SiteSettings; banners: Record<BannerPageKey, string> }> {
   if (!supabase) {
     const db = readLocalDb();
@@ -311,6 +421,10 @@ async function listProjects(): Promise<Project[]> {
     return sortProjectsDesc(readLocalDb().projects);
   }
 
+  if (!seedVerified) {
+    await ensureSupabaseSeeded();
+  }
+
   const { data, error } = await supabase
     .from('projects')
     .select('*')
@@ -350,10 +464,35 @@ async function createProjectRecord(payload: Omit<Project, 'id' | 'created_at'>):
   }
 
   const { data, error } = await supabase.from('projects').insert(payload).select('*').single();
-  if (error || !data) {
-    throw new Error(`Failed to create project in Supabase: ${error?.message || 'Unknown error'}`);
+  if (!error && data) {
+    return normalizeProjectRow(data as Record<string, unknown>);
   }
-  return normalizeProjectRow(data as Record<string, unknown>);
+
+  // If explicit-ID seeding left Postgres identity sequence behind MAX(id), allocate MAX(id) + 1 safely
+  if (error?.code === '23505') {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { data: maxRow } = await supabase
+        .from('projects')
+        .select('id')
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const nextId = (maxRow?.id ? Number(maxRow.id) : 0) + 1 + attempt;
+      const retry = await supabase
+        .from('projects')
+        .insert({ id: nextId, ...payload })
+        .select('*')
+        .single();
+      if (!retry.error && retry.data) {
+        return normalizeProjectRow(retry.data as Record<string, unknown>);
+      }
+      if (retry.error?.code !== '23505') {
+        throw new Error(`Failed to create project in Supabase: ${retry.error?.message || 'Unknown error'}`);
+      }
+    }
+  }
+
+  throw new Error(`Failed to create project in Supabase: ${error?.message || 'Unknown error'}`);
 }
 
 async function updateProjectRecord(
@@ -1446,6 +1585,8 @@ async function startServer(): Promise<void> {
       next(err);
     }
   });
+
+  await ensureSupabaseSeeded();
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Brinotech React + Express server listening on http://0.0.0.0:${PORT}`);
