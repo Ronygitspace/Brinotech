@@ -52,17 +52,18 @@ export function HomePage() {
         />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="max-w-2xl">
+          <div className="max-w-4xl">
             <span className="inline-block text-[11px] sm:text-sm font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#fbac3b] mb-2.5 sm:mb-3">
-              Software Engineering &middot; Web &amp; Mobile &middot; Applied AI
+              AI &amp; LLMs &middot; Enterprise Software &middot; Mobile Apps
             </span>
 
-            <h1 className="text-[28px] sm:text-4xl lg:text-[38px] xl:text-[42px] font-extrabold text-white tracking-tight leading-[1.16] mb-3.5 sm:mb-4">
-              Custom Software, <span className="text-[#fbac3b]">Web Engineering</span> &amp; Applied AI
+            <h1 className="text-[26px] sm:text-3xl lg:text-[36px] xl:text-[40px] font-extrabold text-white tracking-tight leading-[1.18] mb-3.5 sm:mb-4">
+              Platforms &mdash; Engineered Across AI &amp; LLMs,{' '}
+              <span className="block sm:mt-0.5 text-[#fbac3b]">Enterprise Software, and Mobile Apps.</span>
             </h1>
 
             <p className="text-sm sm:text-base lg:text-[17px] text-slate-200 leading-relaxed max-w-xl mb-6 sm:mb-7">
-              Since 2016, Brinotech has partnered with businesses across Europe, North America, and Asia to build dependable software, mobile applications, and production AI systems.
+              Since 2016, Brinotech has partnered with businesses across Europe, North America, and Asia to deliver dependable AI &amp; LLM platforms, enterprise software, and mobile applications.
             </p>
 
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5">

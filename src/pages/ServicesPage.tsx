@@ -13,6 +13,8 @@ import {
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
 import { PageBanner, Reveal, SmartImage } from '../components/ui/MotionPrimitives';
+import { DeliveryProcessAnimated } from '../components/DeliveryProcessAnimated';
+import { SERVICE_FAQS } from '../seo/seoConfig';
 
 const SERVICES_LIST = [
   {
@@ -74,39 +76,6 @@ const SERVICES_LIST = [
   },
 ];
 
-const DELIVERY_STEPS = [
-  {
-    num: '01',
-    title: 'Discovery & Architecture',
-    desc: 'We audit your business workflows, technical constraints, and domain risks to define a resilient system blueprint before writing a single line of production code.',
-    img: '/static/images/about/process-3.jpg',
-  },
-  {
-    num: '02',
-    title: 'Functional & UX Specification',
-    desc: 'We define data schemas, API contracts, AI agent guardrails, and user journeys with crystal clarity—ensuring engineering velocity and predictable milestone sign-off.',
-    img: '/static/images/about/process-2.jpg',
-  },
-  {
-    num: '03',
-    title: 'Sprint Engineering',
-    desc: 'Our senior product designers and engineers build in transparent two-week sprints with continuous staging previews and clean, maintainable code.',
-    img: '/static/images/about/process-1.jpg',
-  },
-  {
-    num: '04',
-    title: 'Automated QA & Security',
-    desc: 'Our QA engineers run automated integration, load, and security verification to eliminate regressions and guarantee smooth performance across every device.',
-    img: '/static/images/about/structure_sass.png',
-  },
-  {
-    num: '05',
-    title: 'Production Launch & Handover',
-    desc: 'We manage zero-downtime cloud deployment, observability monitoring, team documentation, and ongoing SLA support so your launch performs from day one.',
-    img: '/static/images/bg/counter.jpg',
-  },
-];
-
 const STAFFING_ITEMS = [
   { icon: SlidersHorizontal, label: 'Flexible Engagement Models' },
   { icon: Laptop, label: 'Custom Software Development' },
@@ -135,7 +104,7 @@ export function ServicesPage() {
       {/* Core Services Alternating Showcase */}
       <section className="py-12 sm:py-16 lg:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16 lg:space-y-20">
-          {SERVICES_LIST.map((srv) => (
+          {SERVICES_LIST.map((srv, idx) => (
             <Reveal key={srv.num}>
               <div
                 id={srv.id}
@@ -146,6 +115,7 @@ export function ServicesPage() {
                     <SmartImage
                       src={srv.img}
                       alt={srv.title}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
                       className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-500"
                     />
                   </div>
@@ -174,38 +144,19 @@ export function ServicesPage() {
       </section>
 
       {/* Delivery Process */}
-      <section className="py-12 sm:py-16 lg:py-24 bg-slate-50 border-y border-slate-100">
+      <section className="py-10 sm:py-12 lg:py-12 xl:py-14 bg-slate-50 border-y border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="max-w-2xl mx-auto text-center mb-10 sm:mb-14">
-            <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#d97706] mb-2">
+          <Reveal className="max-w-2xl mx-auto text-center mb-5 sm:mb-7">
+            <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#d97706] mb-1.5">
               Delivery Process
             </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-3">How We Work</h2>
+            <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-slate-900 mb-2">How We Work</h2>
             <p className="text-sm sm:text-base text-slate-600 mb-0">
-              We review requirements carefully, plan system architecture upfront, build in structured sprints, and test thoroughly before release.
+              From requirements capture to production handover—structured engineering scaled to your system complexity.
             </p>
           </Reveal>
 
-          <div className="space-y-6 sm:space-y-10 lg:space-y-12">
-            {DELIVERY_STEPS.map((step, idx) => (
-              <Reveal key={step.num}>
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-center bg-white rounded-2xl border border-slate-200 p-5 sm:p-8">
-                  <div className={`lg:col-span-5 ${idx % 2 === 1 ? 'lg:order-2' : ''}`}>
-                    <div className="rounded-xl overflow-hidden aspect-[16/10] bg-slate-100">
-                      <SmartImage src={step.img} alt={step.title} className="w-full h-full object-cover" />
-                    </div>
-                  </div>
-                  <div className={`lg:col-span-7 ${idx % 2 === 1 ? 'lg:order-1' : ''}`}>
-                    <span className="inline-block font-[var(--font-mono)] text-xs font-bold text-[#d97706] mb-1.5">
-                      Phase {step.num}
-                    </span>
-                    <h4 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2.5 sm:mb-3">{step.title}</h4>
-                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-0">{step.desc}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+          <DeliveryProcessAnimated />
         </div>
       </section>
 
@@ -237,7 +188,7 @@ export function ServicesPage() {
             })}
           </div>
 
-          <Reveal>
+          <Reveal className="mb-12 sm:mb-16">
             <div className="rounded-2xl bg-slate-900 text-white p-6 sm:p-9 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div>
                 <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#fbac3b] mb-1.5">
@@ -262,6 +213,38 @@ export function ServicesPage() {
               </div>
             </div>
           </Reveal>
+
+          {/* Commercial & Technical FAQ (Synced 1:1 with FAQPage Schema) */}
+          <div className="pt-4 sm:pt-6 border-t border-slate-100">
+            <Reveal className="max-w-2xl mb-8 sm:mb-10">
+              <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#d97706] mb-2">
+                Technical &amp; Procurement FAQ
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+                Common Questions About Our Software, Mobile &amp; AI Services
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 mb-0">
+                Clear answers on Private LLM data security, engineering stack, IP ownership, and scoping timelines.
+              </p>
+            </Reveal>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {SERVICE_FAQS.map((faq, idx) => (
+                <Reveal
+                  key={faq.question}
+                  delay={idx * 0.04}
+                  className={idx === SERVICE_FAQS.length - 1 && SERVICE_FAQS.length % 2 === 1 ? 'md:col-span-2' : ''}
+                >
+                  <article className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 sm:p-6 h-full">
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-2 leading-snug">
+                      {faq.question}
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed mb-0">{faq.answer}</p>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
     </div>

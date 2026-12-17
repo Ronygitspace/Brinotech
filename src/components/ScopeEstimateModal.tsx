@@ -334,7 +334,7 @@ export function ScopeEstimateModal() {
                       <span className="block text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
                         Indicative Investment
                       </span>
-                      <strong className="text-base sm:text-lg font-extrabold text-[#fbac3b] tabular-nums whitespace-nowrap">
+                      <strong className="text-sm sm:text-lg font-extrabold text-[#fbac3b] tabular-nums whitespace-nowrap">
                         {activeData.budget}
                       </strong>
                     </div>
@@ -342,7 +342,7 @@ export function ScopeEstimateModal() {
                       <span className="block text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
                         Typical Timeline
                       </span>
-                      <strong className="text-base sm:text-lg font-extrabold text-[#fbac3b] tabular-nums whitespace-nowrap">
+                      <strong className="text-sm sm:text-lg font-extrabold text-[#fbac3b] tabular-nums whitespace-nowrap">
                         {timeline}
                       </strong>
                     </div>

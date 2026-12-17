@@ -1,3 +1,4 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
@@ -6,6 +7,13 @@ import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import zlib from 'zlib';
+import {
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildSitemapXml,
+  getRouteSeo,
+  renderSeoHeadHtml,
+} from './src/seo/seoConfig';
 
 dotenv.config();
 
@@ -20,9 +28,19 @@ const OPT_CACHE_DIR = path.join(ROOT_DIR, '.opt-cache');
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-fs.mkdirSync(BANNERS_UPLOAD_DIR, { recursive: true });
-fs.mkdirSync(THUMBS_UPLOAD_DIR, { recursive: true });
-fs.mkdirSync(SHOTS_UPLOAD_DIR, { recursive: true });
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
+const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const SUPABASE_STORAGE_BUCKET = String(process.env.SUPABASE_STORAGE_BUCKET || 'brinotech-media').trim() || 'brinotech-media';
+
+const supabase: SupabaseClient | null =
+  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      })
+    : null;
 
 export type BannerPageKey = 'home' | 'about' | 'services' | 'portfolio' | 'contact' | 'careers' | 'legal';
 
@@ -111,7 +129,7 @@ let dbCache: DatabaseSchema | null = null;
 const staticAssetCache = new Map<string, { raw: Buffer; gz: Buffer; br: Buffer; contentType: string; etag: string }>();
 const webpMemoryCache = new Map<string, { buf: Buffer; etag: string }>();
 
-function readDb(): DatabaseSchema {
+function readLocalDb(): DatabaseSchema {
   if (dbCache) return dbCache;
   if (!fs.existsSync(DATA_FILE)) {
     dbCache = {
@@ -135,19 +153,341 @@ function readDb(): DatabaseSchema {
   return dbCache;
 }
 
-function writeDb(data: DatabaseSchema): void {
+function writeLocalDb(data: DatabaseSchema): void {
   dbCache = data;
   fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
-function getSortedProjects(): Project[] {
-  const db = readDb();
-  return [...db.projects].sort((a, b) => {
+function sortProjectsDesc(list: Project[]): Project[] {
+  return [...list].sort((a, b) => {
     const da = a.created_at ? new Date(a.created_at).getTime() : 0;
     const dbTime = b.created_at ? new Date(b.created_at).getTime() : 0;
-    return dbTime - da;
+    if (dbTime !== da) return dbTime - da;
+    return b.id - a.id;
   });
+}
+
+function normalizeProjectRow(row: Record<string, unknown>): Project {
+  const yearVal = row.year !== null && row.year !== undefined ? Number(row.year) : null;
+  return {
+    id: Number(row.id),
+    name: String(row.name ?? ''),
+    type: row.type ? String(row.type) : null,
+    client_country: row.client_country ? String(row.client_country) : null,
+    summary: String(row.summary ?? ''),
+    project_thumbnail: row.project_thumbnail ? String(row.project_thumbnail) : null,
+    year: Number.isFinite(yearVal) && yearVal ? yearVal : null,
+    technologies_used: row.technologies_used ? String(row.technologies_used) : null,
+    project_features: row.project_features ? String(row.project_features) : null,
+    project_screenshot_1: row.project_screenshot_1 ? String(row.project_screenshot_1) : null,
+    project_screenshot_2: row.project_screenshot_2 ? String(row.project_screenshot_2) : null,
+    project_screenshot_3: row.project_screenshot_3 ? String(row.project_screenshot_3) : null,
+    project_screenshot_4: row.project_screenshot_4 ? String(row.project_screenshot_4) : null,
+    project_screenshot_5: row.project_screenshot_5 ? String(row.project_screenshot_5) : null,
+    project_screenshot_6: row.project_screenshot_6 ? String(row.project_screenshot_6) : null,
+    project_screenshot_7: row.project_screenshot_7 ? String(row.project_screenshot_7) : null,
+    project_screenshot_8: row.project_screenshot_8 ? String(row.project_screenshot_8) : null,
+    project_screenshot_9: row.project_screenshot_9 ? String(row.project_screenshot_9) : null,
+    project_reviewer_name: row.project_reviewer_name ? String(row.project_reviewer_name) : null,
+    project_reviewer_occupation: row.project_reviewer_occupation ? String(row.project_reviewer_occupation) : null,
+    project_reviewer_testimonial: row.project_reviewer_testimonial ? String(row.project_reviewer_testimonial) : null,
+    created_at: row.created_at ? String(row.created_at) : new Date().toISOString(),
+  };
+}
+
+function normalizeInquiryRow(row: Record<string, unknown>): Inquiry {
+  return {
+    id: Number(row.id),
+    topic: String(row.topic ?? ''),
+    subject: String(row.subject ?? ''),
+    name: String(row.name ?? ''),
+    email: String(row.email ?? ''),
+    message: String(row.message ?? ''),
+    created_at: row.created_at ? String(row.created_at) : new Date().toISOString(),
+  };
+}
+
+async function getSiteConfig(): Promise<{ siteSettings: SiteSettings; banners: Record<BannerPageKey, string> }> {
+  if (!supabase) {
+    const db = readLocalDb();
+    return { siteSettings: db.siteSettings, banners: db.banners };
+  }
+
+  const { data, error } = await supabase
+    .from('site_settings')
+    .select('phone, email, address, hours, facebook_url, linkedin_url, banners')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to fetch site settings from Supabase: ${error.message}`);
+  }
+
+  const rawBanners =
+    data?.banners && typeof data.banners === 'object' ? (data.banners as Partial<Record<BannerPageKey, string>>) : {};
+  const banners: Record<BannerPageKey, string> = { ...DEFAULT_BANNERS };
+  for (const key of VALID_BANNER_KEYS) {
+    const candidate = rawBanners[key];
+    if (typeof candidate === 'string' && candidate.trim()) {
+      banners[key] = candidate.trim();
+    }
+  }
+
+  const siteSettings: SiteSettings = {
+    phone: data?.phone ? String(data.phone) : DEFAULT_SITE_SETTINGS.phone,
+    email: data?.email ? String(data.email) : DEFAULT_SITE_SETTINGS.email,
+    address: data?.address ? String(data.address) : DEFAULT_SITE_SETTINGS.address,
+    hours: data?.hours ? String(data.hours) : DEFAULT_SITE_SETTINGS.hours,
+    facebookUrl: data?.facebook_url ? String(data.facebook_url) : DEFAULT_SITE_SETTINGS.facebookUrl,
+    linkedinUrl: data?.linkedin_url ? String(data.linkedin_url) : DEFAULT_SITE_SETTINGS.linkedinUrl,
+  };
+
+  return { siteSettings, banners };
+}
+
+async function saveSiteSettings(nextSettings: SiteSettings): Promise<SiteSettings> {
+  if (!supabase) {
+    const db = readLocalDb();
+    db.siteSettings = nextSettings;
+    writeLocalDb(db);
+    return db.siteSettings;
+  }
+
+  const { banners } = await getSiteConfig();
+  const { error } = await supabase.from('site_settings').upsert(
+    {
+      id: 1,
+      phone: nextSettings.phone,
+      email: nextSettings.email,
+      address: nextSettings.address,
+      hours: nextSettings.hours,
+      facebook_url: nextSettings.facebookUrl,
+      linkedin_url: nextSettings.linkedinUrl,
+      banners,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' }
+  );
+
+  if (error) {
+    throw new Error(`Failed to update site settings in Supabase: ${error.message}`);
+  }
+  return nextSettings;
+}
+
+async function saveBanners(nextBanners: Record<BannerPageKey, string>): Promise<Record<BannerPageKey, string>> {
+  if (!supabase) {
+    const db = readLocalDb();
+    db.banners = nextBanners;
+    writeLocalDb(db);
+    return db.banners;
+  }
+
+  const { siteSettings } = await getSiteConfig();
+  const { error } = await supabase.from('site_settings').upsert(
+    {
+      id: 1,
+      phone: siteSettings.phone,
+      email: siteSettings.email,
+      address: siteSettings.address,
+      hours: siteSettings.hours,
+      facebook_url: siteSettings.facebookUrl,
+      linkedin_url: siteSettings.linkedinUrl,
+      banners: nextBanners,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' }
+  );
+
+  if (error) {
+    throw new Error(`Failed to update banners in Supabase: ${error.message}`);
+  }
+  return nextBanners;
+}
+
+async function listProjects(): Promise<Project[]> {
+  if (!supabase) {
+    return sortProjectsDesc(readLocalDb().projects);
+  }
+
+  const { data, error } = await supabase
+    .from('projects')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to fetch projects from Supabase: ${error.message}`);
+  }
+  return (data || []).map((row) => normalizeProjectRow(row as Record<string, unknown>));
+}
+
+async function getProjectById(pk: number): Promise<Project | null> {
+  if (!supabase) {
+    return readLocalDb().projects.find((p) => p.id === pk) || null;
+  }
+
+  const { data, error } = await supabase.from('projects').select('*').eq('id', pk).maybeSingle();
+  if (error) {
+    throw new Error(`Failed to fetch project from Supabase: ${error.message}`);
+  }
+  return data ? normalizeProjectRow(data as Record<string, unknown>) : null;
+}
+
+async function createProjectRecord(payload: Omit<Project, 'id' | 'created_at'>): Promise<Project> {
+  if (!supabase) {
+    const db = readLocalDb();
+    const nextId = db.projects.reduce((max, p) => Math.max(max, p.id), 0) + 1;
+    const created: Project = {
+      id: nextId,
+      ...payload,
+      created_at: new Date().toISOString().replace('T', ' ').slice(0, 19),
+    };
+    db.projects.unshift(created);
+    writeLocalDb(db);
+    return created;
+  }
+
+  const { data, error } = await supabase.from('projects').insert(payload).select('*').single();
+  if (error || !data) {
+    throw new Error(`Failed to create project in Supabase: ${error?.message || 'Unknown error'}`);
+  }
+  return normalizeProjectRow(data as Record<string, unknown>);
+}
+
+async function updateProjectRecord(
+  pk: number,
+  updates: Partial<Omit<Project, 'id' | 'created_at'>>
+): Promise<Project | null> {
+  if (!supabase) {
+    const db = readLocalDb();
+    const project = db.projects.find((p) => p.id === pk);
+    if (!project) return null;
+    Object.assign(project, updates);
+    writeLocalDb(db);
+    return project;
+  }
+
+  const { data, error } = await supabase.from('projects').update(updates).eq('id', pk).select('*').maybeSingle();
+  if (error) {
+    throw new Error(`Failed to update project in Supabase: ${error.message}`);
+  }
+  return data ? normalizeProjectRow(data as Record<string, unknown>) : null;
+}
+
+async function deleteProjectRecord(pk: number): Promise<boolean> {
+  if (!supabase) {
+    const db = readLocalDb();
+    const before = db.projects.length;
+    db.projects = db.projects.filter((p) => p.id !== pk);
+    if (db.projects.length === before) return false;
+    writeLocalDb(db);
+    return true;
+  }
+
+  const { data, error } = await supabase.from('projects').delete().eq('id', pk).select('id');
+  if (error) {
+    throw new Error(`Failed to delete project in Supabase: ${error.message}`);
+  }
+  return Array.isArray(data) && data.length > 0;
+}
+
+async function listInquiries(): Promise<Inquiry[]> {
+  if (!supabase) {
+    return readLocalDb().inquiries;
+  }
+
+  const { data, error } = await supabase
+    .from('inquiries')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to fetch inquiries from Supabase: ${error.message}`);
+  }
+  return (data || []).map((row) => normalizeInquiryRow(row as Record<string, unknown>));
+}
+
+async function createInquiryRecord(payload: Omit<Inquiry, 'id' | 'created_at'>): Promise<Inquiry> {
+  if (!supabase) {
+    const db = readLocalDb();
+    const nextId = db.inquiries.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+    const inquiry: Inquiry = {
+      id: nextId,
+      ...payload,
+      created_at: new Date().toISOString().replace('T', ' ').slice(0, 19),
+    };
+    db.inquiries.unshift(inquiry);
+    writeLocalDb(db);
+    return inquiry;
+  }
+
+  const { data, error } = await supabase.from('inquiries').insert(payload).select('*').single();
+  if (error || !data) {
+    throw new Error(`Failed to save inquiry in Supabase: ${error?.message || 'Unknown error'}`);
+  }
+  return normalizeInquiryRow(data as Record<string, unknown>);
+}
+
+async function deleteInquiryRecord(pk: number): Promise<boolean> {
+  if (!supabase) {
+    const db = readLocalDb();
+    const before = db.inquiries.length;
+    db.inquiries = db.inquiries.filter((inq) => inq.id !== pk);
+    if (db.inquiries.length === before) return false;
+    writeLocalDb(db);
+    return true;
+  }
+
+  const { data, error } = await supabase.from('inquiries').delete().eq('id', pk).select('id');
+  if (error) {
+    throw new Error(`Failed to delete inquiry in Supabase: ${error.message}`);
+  }
+  return Array.isArray(data) && data.length > 0;
+}
+
+async function getAdminAuthRecord(): Promise<AdminAuthRecord | null> {
+  if (!supabase) {
+    return readLocalDb().adminAuth || null;
+  }
+
+  const { data, error } = await supabase.from('admin_auth').select('salt, hash').eq('id', 1).maybeSingle();
+  if (error) {
+    throw new Error(`Failed to fetch admin auth state from Supabase: ${error.message}`);
+  }
+  if (data && data.salt && data.hash) {
+    return { salt: String(data.salt), hash: String(data.hash) };
+  }
+  return null;
+}
+
+async function saveAdminAuthRecord(record: AdminAuthRecord): Promise<void> {
+  if (!supabase) {
+    const db = readLocalDb();
+    db.adminAuth = record;
+    writeLocalDb(db);
+    return;
+  }
+
+  const { error } = await supabase.from('admin_auth').upsert(
+    {
+      id: 1,
+      salt: record.salt,
+      hash: record.hash,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' }
+  );
+  if (error) {
+    throw new Error(`Failed to persist admin passcode in Supabase: ${error.message}`);
+  }
+}
+
+function parsePositiveInt(raw: unknown): number | null {
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
 function isSafeHttpOrRelativeUrl(val: string): boolean {
@@ -169,6 +509,19 @@ function isSafeExternalUrl(val: string): boolean {
   } catch {
     return false;
   }
+}
+
+function resolveRequestOrigin(req: Request): string {
+  const configured = String(process.env.APP_URL || '').trim();
+  if (configured && isSafeExternalUrl(configured)) {
+    return configured.replace(/\/+$/, '');
+  }
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const proto = forwardedProto || req.protocol || 'https';
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000')
+    .split(',')[0]
+    .trim();
+  return `${proto}://${host}`;
 }
 
 function hashPasswordScrypt(password: string, saltHex?: string): AdminAuthRecord {
@@ -193,10 +546,10 @@ function verifyEnvPasscode(candidate: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-function getAdminAuthMode(): 'env' | 'claimed' | 'unclaimed' {
+async function getAdminAuthMode(): Promise<'env' | 'claimed' | 'unclaimed'> {
   if (String(process.env.ADMIN_PASSCODE || '').trim()) return 'env';
-  const db = readDb();
-  return db.adminAuth && db.adminAuth.hash ? 'claimed' : 'unclaimed';
+  const record = await getAdminAuthRecord();
+  return record && record.hash ? 'claimed' : 'unclaimed';
 }
 
 function parseCookies(req: Request): Record<string, string> {
@@ -294,57 +647,36 @@ function requireAdminApi(req: Request, res: Response, next: NextFunction): void 
   next();
 }
 
-const bannerStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    fs.mkdirSync(BANNERS_UPLOAD_DIR, { recursive: true });
-    cb(null, BANNERS_UPLOAD_DIR);
-  },
-  filename: (req, file, cb) => {
-    const page = String(req.params.page || 'banner').replace(/[^a-z0-9_-]/gi, '');
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-    const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
-    cb(null, `banner_${page}_${Date.now()}${safeExt}`);
-  },
-});
+const ALLOWED_IMAGE_MIME_TO_EXT: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
 
 const uploadBanner = multer({
-  storage: bannerStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype && file.mimetype.startsWith('image/')) {
+    const mime = String(file.mimetype || '').toLowerCase();
+    if (ALLOWED_IMAGE_MIME_TO_EXT[mime]) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed for banners.'));
+      cb(new Error('Only JPG, PNG, WebP, or GIF image files are allowed for banners.'));
     }
   },
 });
 
-const projectMediaStorage = multer.diskStorage({
-  destination: (_req, file, cb) => {
-    const dir = file.fieldname === 'thumbnailFile' ? THUMBS_UPLOAD_DIR : SHOTS_UPLOAD_DIR;
-    fs.mkdirSync(dir, { recursive: true });
-    cb(null, dir);
-  },
-  filename: (_req, file, cb) => {
-    const base = path
-      .basename(file.originalname, path.extname(file.originalname))
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, '_')
-      .slice(0, 32) || 'asset';
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-    const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
-    cb(null, `${base}_${Date.now()}_${Math.floor(Math.random() * 1000)}${safeExt}`);
-  },
-});
-
 const uploadProjectMedia = multer({
-  storage: projectMediaStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 8 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype && file.mimetype.startsWith('image/')) {
+    const mime = String(file.mimetype || '').toLowerCase();
+    if (ALLOWED_IMAGE_MIME_TO_EXT[mime]) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed for portfolio assets.'));
+      cb(new Error('Only JPG, PNG, WebP, or GIF image files are allowed for portfolio assets.'));
     }
   },
 });
@@ -353,6 +685,56 @@ const handleProjectFiles = uploadProjectMedia.fields([
   { name: 'thumbnailFile', maxCount: 1 },
   { name: 'screenshotFiles', maxCount: 6 },
 ]);
+
+async function persistUploadedImage(
+  file: Express.Multer.File,
+  folder: 'banners' | 'project_thumbnails' | 'project_screenshots',
+  customPrefix?: string
+): Promise<string> {
+  const mime = String(file.mimetype || '').toLowerCase();
+  const safeExt = ALLOWED_IMAGE_MIME_TO_EXT[mime] || '.jpg';
+  const baseSource = customPrefix || path.basename(file.originalname || 'asset', path.extname(file.originalname || ''));
+  const cleanBase =
+    baseSource
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_')
+      .slice(0, 32) || 'asset';
+  const uniqueSuffix = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  const safeFilename = `${cleanBase}_${uniqueSuffix}${safeExt}`;
+
+  if (supabase) {
+    const objectPath = `${folder}/${safeFilename}`;
+    const { error } = await supabase.storage.from(SUPABASE_STORAGE_BUCKET).upload(objectPath, file.buffer, {
+      contentType: mime || 'image/jpeg',
+      cacheControl: '2592000',
+      upsert: false,
+    });
+    if (error) {
+      throw new Error(`Supabase Storage upload failed: ${error.message}`);
+    }
+    const { data } = supabase.storage.from(SUPABASE_STORAGE_BUCKET).getPublicUrl(objectPath);
+    if (!data?.publicUrl) {
+      throw new Error('Failed to generate public URL for uploaded asset.');
+    }
+    return data.publicUrl;
+  }
+
+  // Local disk fallback ONLY when Supabase env vars are not configured
+  const targetDir =
+    folder === 'banners'
+      ? BANNERS_UPLOAD_DIR
+      : folder === 'project_thumbnails'
+        ? THUMBS_UPLOAD_DIR
+        : SHOTS_UPLOAD_DIR;
+  fs.mkdirSync(targetDir, { recursive: true });
+  const resolvedRoot = path.resolve(targetDir);
+  const destPath = path.resolve(resolvedRoot, safeFilename);
+  if (!destPath.startsWith(resolvedRoot + path.sep)) {
+    throw new Error('Invalid asset upload path.');
+  }
+  fs.writeFileSync(destPath, file.buffer);
+  return folder === 'banners' ? `/media/banners/${safeFilename}` : `${folder}/${safeFilename}`;
+}
 
 const COMPRESSIBLE_MIME: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
@@ -369,6 +751,7 @@ const ASSET_ROUTE_ROOTS: Array<[string, string]> = [
   ['/media/', path.join(ROOT_DIR, 'static', 'media')],
   ['/images/', path.join(ROOT_DIR, 'static', 'images')],
   ['/src/assets/', path.join(ROOT_DIR, 'src', 'assets')],
+  ['/assets/', path.join(ROOT_DIR, 'public', 'assets')],
 ];
 
 async function startServer(): Promise<void> {
@@ -483,128 +866,217 @@ async function startServer(): Promise<void> {
   app.use('/media', express.static(path.join(ROOT_DIR, 'static', 'media'), mediaStaticOpts));
   app.use('/images', express.static(path.join(ROOT_DIR, 'static', 'images'), longStaticOpts));
   app.use('/src/assets', express.static(path.join(ROOT_DIR, 'src', 'assets'), longStaticOpts));
+  app.use('/assets', express.static(path.join(ROOT_DIR, 'public', 'assets'), longStaticOpts));
 
-  // Public Bootstrap & Content REST APIs
-  app.get('/api/bootstrap', (_req: Request, res: Response) => {
-    const db = readDb();
-    res.json({
-      projects: getSortedProjects(),
-      banners: db.banners,
-      siteSettings: db.siteSettings,
+  // Search Engine & Generative AI (GEO) Discovery Endpoints
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = resolveRequestOrigin(req);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(buildRobotsTxt(origin));
+  });
+
+  app.get('/sitemap.xml', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const origin = resolveRequestOrigin(req);
+      const projects = await listProjects();
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(buildSitemapXml(origin, projects));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/llms.txt', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const origin = resolveRequestOrigin(req);
+      const [projects, { siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(buildLlmsTxt(origin, projects, siteSettings, false));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/llms-full.txt', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const origin = resolveRequestOrigin(req);
+      const [projects, { siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(buildLlmsTxt(origin, projects, siteSettings, true));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+
+  // Render / Load-Balancer Health Check
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      service: 'brinotech',
+      timestamp: new Date().toISOString(),
+      storage: supabase ? 'supabase' : 'local-json',
     });
   });
 
-  app.get('/api/banners', (_req: Request, res: Response) => {
-    res.json(readDb().banners);
-  });
-
-  app.get('/api/settings', (_req: Request, res: Response) => {
-    res.json(readDb().siteSettings);
-  });
-
-  app.get('/api/projects', (_req: Request, res: Response) => {
-    res.json(getSortedProjects());
-  });
-
-  app.get('/api/projects/:pk', (req: Request, res: Response) => {
-    const pk = Number(req.params.pk);
-    const project = readDb().projects.find((p) => p.id === pk);
-    if (!project) {
-      res.status(404).json({ error: 'Project not found' });
-      return;
+  // Public Bootstrap & Content REST APIs
+  app.get('/api/bootstrap', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const [projects, { banners, siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
+      res.json({
+        projects,
+        banners,
+        siteSettings,
+      });
+    } catch (err) {
+      next(err);
     }
-    res.json(project);
   });
 
-  app.post('/api/contact', (req: Request, res: Response) => {
-    const topic = String(req.body?.topic ?? '').trim();
-    const subject = String(req.body?.subject ?? '').trim();
-    const name = String(req.body?.name ?? '').trim();
-    const email = String(req.body?.email ?? '').trim();
-    const message = String(req.body?.message ?? '').trim();
-
-    if (!name || !email || !message) {
-      res.status(400).json({ error: 'Name, email, and message are required.' });
-      return;
+  app.get('/api/banners', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { banners } = await getSiteConfig();
+      res.json(banners);
+    } catch (err) {
+      next(err);
     }
+  });
 
-    const db = readDb();
-    const nextId = db.inquiries.reduce((max, item) => Math.max(max, item.id), 0) + 1;
-    const inquiry: Inquiry = {
-      id: nextId,
-      topic,
-      subject,
-      name,
-      email,
-      message,
-      created_at: new Date().toISOString().replace('T', ' ').slice(0, 19),
-    };
-    db.inquiries.unshift(inquiry);
-    writeDb(db);
-    res.status(201).json({ success: true, message: 'Your message was sent successfully.', inquiry });
+  app.get('/api/settings', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { siteSettings } = await getSiteConfig();
+      res.json(siteSettings);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/projects', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.json(await listProjects());
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/projects/:pk', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const pk = parsePositiveInt(req.params.pk);
+      if (!pk) {
+        res.status(400).json({ error: 'Invalid project id' });
+        return;
+      }
+      const project = await getProjectById(pk);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      res.json(project);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/contact', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const topic = String(req.body?.topic ?? '').trim();
+      const subject = String(req.body?.subject ?? '').trim();
+      const name = String(req.body?.name ?? '').trim();
+      const email = String(req.body?.email ?? '').trim();
+      const message = String(req.body?.message ?? '').trim();
+
+      if (!name || !email || !message) {
+        res.status(400).json({ error: 'Name, email, and message are required.' });
+        return;
+      }
+
+      const inquiry = await createInquiryRecord({ topic, subject, name, email, message });
+      res.status(201).json({ success: true, message: 'Your message was sent successfully.', inquiry });
+    } catch (err) {
+      next(err);
+    }
   });
 
   // Admin Auth APIs
-  app.get('/api/admin/session', (req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.json({
-      isAuthenticated: isValidAdminSession(req),
-      authMode: getAdminAuthMode(),
-    });
+  app.get('/api/admin/session', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        isAuthenticated: isValidAdminSession(req),
+        authMode: await getAdminAuthMode(),
+      });
+    } catch (err) {
+      next(err);
+    }
   });
 
-  app.post('/api/admin/setup', (req: Request, res: Response) => {
-    if (!verifySameOrigin(req)) {
-      res.status(403).json({ error: 'Forbidden' });
-      return;
-    }
-    if (getAdminAuthMode() !== 'unclaimed') {
-      res.status(409).json({ error: 'Admin passcode is already configured.' });
-      return;
-    }
-    const password = String(req.body?.password ?? '');
-    const confirm = String(req.body?.confirmPassword ?? '');
-    if (password.length < 6) {
-      res.status(400).json({ error: 'Please choose a passcode of at least 6 characters.' });
-      return;
-    }
-    if (password !== confirm) {
-      res.status(400).json({ error: 'Passcodes do not match.' });
-      return;
-    }
-    const db = readDb();
-    db.adminAuth = hashPasswordScrypt(password);
-    writeDb(db);
-    setAdminSessionCookie(req, res);
-    res.json({ success: true, isAuthenticated: true, authMode: 'claimed' });
-  });
-
-  app.post('/api/admin/login', (req: Request, res: Response) => {
-    if (!verifySameOrigin(req)) {
-      res.status(403).json({ error: 'Forbidden' });
-      return;
-    }
-    const password = String(req.body?.password ?? '');
-    const mode = getAdminAuthMode();
-    if (mode === 'unclaimed') {
-      res.status(400).json({ error: 'Admin passcode not set yet.' });
-      return;
-    }
-    let valid = false;
-    if (mode === 'env') {
-      valid = verifyEnvPasscode(password);
-    } else {
-      const db = readDb();
-      if (db.adminAuth) {
-        valid = verifyPasswordScrypt(password, db.adminAuth);
+  app.post('/api/admin/setup', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!verifySameOrigin(req)) {
+        res.status(403).json({ error: 'Forbidden' });
+        return;
       }
+      if ((await getAdminAuthMode()) !== 'unclaimed') {
+        res.status(409).json({ error: 'Admin passcode is already configured.' });
+        return;
+      }
+      const password = String(req.body?.password ?? '');
+      const confirm = String(req.body?.confirmPassword ?? '');
+      if (password.length < 6) {
+        res.status(400).json({ error: 'Please choose a passcode of at least 6 characters.' });
+        return;
+      }
+      if (password !== confirm) {
+        res.status(400).json({ error: 'Passcodes do not match.' });
+        return;
+      }
+      await saveAdminAuthRecord(hashPasswordScrypt(password));
+      setAdminSessionCookie(req, res);
+      res.json({ success: true, isAuthenticated: true, authMode: 'claimed' });
+    } catch (err) {
+      next(err);
     }
-    if (!valid) {
-      res.status(401).json({ error: 'Incorrect admin passcode.' });
-      return;
+  });
+
+  app.post('/api/admin/login', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!verifySameOrigin(req)) {
+        res.status(403).json({ error: 'Forbidden' });
+        return;
+      }
+      const password = String(req.body?.password ?? '');
+      const mode = await getAdminAuthMode();
+      if (mode === 'unclaimed') {
+        res.status(400).json({ error: 'Admin passcode not set yet.' });
+        return;
+      }
+      let valid = false;
+      if (mode === 'env') {
+        valid = verifyEnvPasscode(password);
+      } else {
+        const record = await getAdminAuthRecord();
+        if (record) {
+          valid = verifyPasswordScrypt(password, record);
+        }
+      }
+      if (!valid) {
+        res.status(401).json({ error: 'Incorrect admin passcode.' });
+        return;
+      }
+      setAdminSessionCookie(req, res);
+      res.json({ success: true, isAuthenticated: true, authMode: mode });
+    } catch (err) {
+      next(err);
     }
-    setAdminSessionCookie(req, res);
-    res.json({ success: true, isAuthenticated: true, authMode: mode });
   });
 
   app.post('/api/admin/logout', (req: Request, res: Response) => {
@@ -613,241 +1085,295 @@ async function startServer(): Promise<void> {
   });
 
   // Protected Admin CRUD APIs
-  app.put('/api/settings', requireAdminApi, (req: Request, res: Response) => {
-    const db = readDb();
-    const phone = String(req.body?.phone ?? db.siteSettings.phone).trim();
-    const email = String(req.body?.email ?? db.siteSettings.email).trim();
-    const address = String(req.body?.address ?? db.siteSettings.address).trim();
-    const hours = String(req.body?.hours ?? db.siteSettings.hours).trim();
-    const facebookUrl = String(req.body?.facebookUrl ?? db.siteSettings.facebookUrl).trim();
-    const linkedinUrl = String(req.body?.linkedinUrl ?? db.siteSettings.linkedinUrl).trim();
+  app.put('/api/settings', requireAdminApi, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { siteSettings: current } = await getSiteConfig();
+      const phone = String(req.body?.phone ?? current.phone).trim();
+      const email = String(req.body?.email ?? current.email).trim();
+      const address = String(req.body?.address ?? current.address).trim();
+      const hours = String(req.body?.hours ?? current.hours).trim();
+      const facebookUrl = String(req.body?.facebookUrl ?? current.facebookUrl).trim();
+      const linkedinUrl = String(req.body?.linkedinUrl ?? current.linkedinUrl).trim();
 
-    if (!phone || !email || !address) {
-      res.status(400).json({ error: 'Phone number, email, and office address are required.' });
-      return;
-    }
-    db.siteSettings = {
-      phone,
-      email,
-      address,
-      hours: hours || db.siteSettings.hours,
-      facebookUrl: isSafeExternalUrl(facebookUrl) ? facebookUrl : db.siteSettings.facebookUrl,
-      linkedinUrl: isSafeExternalUrl(linkedinUrl) ? linkedinUrl : db.siteSettings.linkedinUrl,
-    };
-    writeDb(db);
-    res.json({ success: true, siteSettings: db.siteSettings });
-  });
-
-  app.post('/api/admin/banners/:page', requireAdminApi, uploadBanner.single('bannerFile'), (req: Request, res: Response) => {
-    const page = String(req.params.page) as BannerPageKey;
-    if (!VALID_BANNER_KEYS.includes(page)) {
-      res.status(400).json({ error: 'Invalid banner page key' });
-      return;
-    }
-    const db = readDb();
-    if (req.file) {
-      db.banners[page] = `/media/banners/${req.file.filename}`;
-      writeDb(db);
-    } else if (typeof req.body?.bannerUrl === 'string' && req.body.bannerUrl.trim()) {
-      const url = req.body.bannerUrl.trim();
-      if (!isSafeHttpOrRelativeUrl(url)) {
-        res.status(400).json({ error: 'Invalid banner URL. Use /path or https:// URL.' });
+      if (!phone || !email || !address) {
+        res.status(400).json({ error: 'Phone number, email, and office address are required.' });
         return;
       }
-      db.banners[page] = url;
-      writeDb(db);
-    } else {
-      res.status(400).json({ error: 'Provide an image file or valid image URL.' });
-      return;
+      const updated = await saveSiteSettings({
+        phone,
+        email,
+        address,
+        hours: hours || current.hours,
+        facebookUrl: isSafeExternalUrl(facebookUrl) ? facebookUrl : current.facebookUrl,
+        linkedinUrl: isSafeExternalUrl(linkedinUrl) ? linkedinUrl : current.linkedinUrl,
+      });
+      res.json({ success: true, siteSettings: updated });
+    } catch (err) {
+      next(err);
     }
-    res.json({ success: true, banners: db.banners });
   });
 
-  app.post('/api/admin/banners/:page/reset', requireAdminApi, (req: Request, res: Response) => {
-    const page = String(req.params.page) as BannerPageKey;
-    if (!VALID_BANNER_KEYS.includes(page)) {
-      res.status(400).json({ error: 'Invalid banner page key' });
-      return;
+  app.post(
+    '/api/admin/banners/:page',
+    requireAdminApi,
+    uploadBanner.single('bannerFile'),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const page = String(req.params.page) as BannerPageKey;
+        if (!VALID_BANNER_KEYS.includes(page)) {
+          res.status(400).json({ error: 'Invalid banner page key' });
+          return;
+        }
+        const { banners } = await getSiteConfig();
+        const nextBanners = { ...banners };
+
+        if (req.file) {
+          nextBanners[page] = await persistUploadedImage(req.file, 'banners', `banner_${page}`);
+        } else if (typeof req.body?.bannerUrl === 'string' && req.body.bannerUrl.trim()) {
+          const url = req.body.bannerUrl.trim();
+          if (!isSafeHttpOrRelativeUrl(url)) {
+            res.status(400).json({ error: 'Invalid banner URL. Use /path or https:// URL.' });
+            return;
+          }
+          nextBanners[page] = url;
+        } else {
+          res.status(400).json({ error: 'Provide an image file or valid image URL.' });
+          return;
+        }
+
+        const saved = await saveBanners(nextBanners);
+        res.json({ success: true, banners: saved });
+      } catch (err) {
+        next(err);
+      }
     }
-    const db = readDb();
-    db.banners[page] = DEFAULT_BANNERS[page];
-    writeDb(db);
-    res.json({ success: true, banners: db.banners });
+  );
+
+  app.post('/api/admin/banners/:page/reset', requireAdminApi, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const page = String(req.params.page) as BannerPageKey;
+      if (!VALID_BANNER_KEYS.includes(page)) {
+        res.status(400).json({ error: 'Invalid banner page key' });
+        return;
+      }
+      const { banners } = await getSiteConfig();
+      const nextBanners = { ...banners, [page]: DEFAULT_BANNERS[page] };
+      const saved = await saveBanners(nextBanners);
+      res.json({ success: true, banners: saved });
+    } catch (err) {
+      next(err);
+    }
   });
 
-  app.post('/api/admin/projects', requireAdminApi, handleProjectFiles, (req: Request, res: Response) => {
-    const name = String(req.body?.name ?? '').trim();
-    const summary = String(req.body?.summary ?? '').trim();
-    if (!name || !summary) {
-      res.status(400).json({ error: 'Project name and summary are required.' });
-      return;
+  app.post('/api/admin/projects', requireAdminApi, handleProjectFiles, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const name = String(req.body?.name ?? '').trim();
+      const summary = String(req.body?.summary ?? '').trim();
+      if (!name || !summary) {
+        res.status(400).json({ error: 'Project name and summary are required.' });
+        return;
+      }
+
+      const yearVal = req.body?.year ? Number(req.body.year) : null;
+      const filesMap = (req.files || {}) as Record<string, Express.Multer.File[]>;
+      const thumbFile = filesMap.thumbnailFile?.[0];
+      const shotFiles = filesMap.screenshotFiles || [];
+
+      const manualThumb = String(req.body?.project_thumbnail ?? '').trim();
+      const resolvedThumb = thumbFile
+        ? await persistUploadedImage(thumbFile, 'project_thumbnails')
+        : isSafeHttpOrRelativeUrl(manualThumb)
+          ? manualThumb
+          : null;
+
+      const shotUrls = await Promise.all(
+        shotFiles.map((f) => persistUploadedImage(f, 'project_screenshots'))
+      );
+
+      const newProject = await createProjectRecord({
+        name,
+        type: String(req.body?.type ?? '').trim() || null,
+        client_country: String(req.body?.client_country ?? '').trim() || null,
+        summary,
+        project_thumbnail: resolvedThumb,
+        year: Number.isFinite(yearVal) && yearVal ? yearVal : null,
+        technologies_used: String(req.body?.technologies_used ?? '').trim() || null,
+        project_features: String(req.body?.project_features ?? '').trim() || null,
+        project_screenshot_1: shotUrls[0] || null,
+        project_screenshot_2: shotUrls[1] || null,
+        project_screenshot_3: shotUrls[2] || null,
+        project_screenshot_4: shotUrls[3] || null,
+        project_screenshot_5: shotUrls[4] || null,
+        project_screenshot_6: shotUrls[5] || null,
+        project_screenshot_7: null,
+        project_screenshot_8: null,
+        project_screenshot_9: null,
+        project_reviewer_name: String(req.body?.project_reviewer_name ?? '').trim() || null,
+        project_reviewer_occupation: String(req.body?.project_reviewer_occupation ?? '').trim() || null,
+        project_reviewer_testimonial: String(req.body?.project_reviewer_testimonial ?? '').trim() || null,
+      });
+
+      const projects = await listProjects();
+      res.status(201).json({ success: true, project: newProject, projects });
+    } catch (err) {
+      next(err);
     }
-
-    const db = readDb();
-    const nextId = db.projects.reduce((max, p) => Math.max(max, p.id), 0) + 1;
-    const yearVal = req.body?.year ? Number(req.body.year) : null;
-
-    const filesMap = (req.files || {}) as Record<string, Express.Multer.File[]>;
-    const thumbFile = filesMap.thumbnailFile?.[0];
-    const shotFiles = filesMap.screenshotFiles || [];
-
-    const manualThumb = String(req.body?.project_thumbnail ?? '').trim();
-    const resolvedThumb = thumbFile
-      ? `project_thumbnails/${thumbFile.filename}`
-      : isSafeHttpOrRelativeUrl(manualThumb)
-        ? manualThumb
-        : null;
-
-    const shotPaths = shotFiles.map((f) => `project_screenshots/${f.filename}`);
-
-    const newProject: Project = {
-      id: nextId,
-      name,
-      type: String(req.body?.type ?? '').trim() || null,
-      client_country: String(req.body?.client_country ?? '').trim() || null,
-      summary,
-      project_thumbnail: resolvedThumb,
-      year: Number.isFinite(yearVal) && yearVal ? yearVal : null,
-      technologies_used: String(req.body?.technologies_used ?? '').trim() || null,
-      project_features: String(req.body?.project_features ?? '').trim() || null,
-      project_screenshot_1: shotPaths[0] || null,
-      project_screenshot_2: shotPaths[1] || null,
-      project_screenshot_3: shotPaths[2] || null,
-      project_screenshot_4: shotPaths[3] || null,
-      project_screenshot_5: shotPaths[4] || null,
-      project_screenshot_6: shotPaths[5] || null,
-      project_screenshot_7: null,
-      project_screenshot_8: null,
-      project_screenshot_9: null,
-      project_reviewer_name: String(req.body?.project_reviewer_name ?? '').trim() || null,
-      project_reviewer_occupation: String(req.body?.project_reviewer_occupation ?? '').trim() || null,
-      project_reviewer_testimonial: String(req.body?.project_reviewer_testimonial ?? '').trim() || null,
-      created_at: new Date().toISOString().replace('T', ' ').slice(0, 19),
-    };
-    db.projects.unshift(newProject);
-    writeDb(db);
-    res.status(201).json({ success: true, project: newProject, projects: getSortedProjects() });
   });
 
-  app.put('/api/admin/projects/:pk', requireAdminApi, handleProjectFiles, (req: Request, res: Response) => {
-    const pk = Number(req.params.pk);
-    const db = readDb();
-    const project = db.projects.find((p) => p.id === pk);
-    if (!project) {
-      res.status(404).json({ error: 'Project not found.' });
-      return;
+  app.put('/api/admin/projects/:pk', requireAdminApi, handleProjectFiles, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const pk = parsePositiveInt(req.params.pk);
+      if (!pk) {
+        res.status(400).json({ error: 'Invalid project id.' });
+        return;
+      }
+
+      const existing = await getProjectById(pk);
+      if (!existing) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+
+      const filesMap = (req.files || {}) as Record<string, Express.Multer.File[]>;
+      const thumbFile = filesMap.thumbnailFile?.[0];
+      const shotFiles = filesMap.screenshotFiles || [];
+
+      const manualThumb = String(req.body?.project_thumbnail ?? '').trim();
+      let nextThumb = existing.project_thumbnail;
+      if (thumbFile) {
+        nextThumb = await persistUploadedImage(thumbFile, 'project_thumbnails');
+      } else if (manualThumb && isSafeHttpOrRelativeUrl(manualThumb)) {
+        nextThumb = manualThumb;
+      }
+
+      const yearVal = req.body?.year ? Number(req.body.year) : null;
+      const updates: Partial<Omit<Project, 'id' | 'created_at'>> = {
+        name: String(req.body?.name ?? '').trim() || existing.name,
+        client_country: String(req.body?.client_country ?? '').trim() || null,
+        type: String(req.body?.type ?? '').trim() || null,
+        year: Number.isFinite(yearVal) && yearVal ? yearVal : null,
+        summary: String(req.body?.summary ?? '').trim() || existing.summary,
+        project_thumbnail: nextThumb,
+        technologies_used: String(req.body?.technologies_used ?? '').trim() || null,
+        project_features: String(req.body?.project_features ?? '').trim() || null,
+        project_reviewer_name: String(req.body?.project_reviewer_name ?? '').trim() || null,
+        project_reviewer_occupation: String(req.body?.project_reviewer_occupation ?? '').trim() || null,
+        project_reviewer_testimonial: String(req.body?.project_reviewer_testimonial ?? '').trim() || null,
+      };
+
+      if (shotFiles.length > 0) {
+        const newShots = await Promise.all(shotFiles.map((f) => persistUploadedImage(f, 'project_screenshots')));
+        updates.project_screenshot_1 = newShots[0] || null;
+        updates.project_screenshot_2 = newShots[1] || null;
+        updates.project_screenshot_3 = newShots[2] || null;
+        updates.project_screenshot_4 = newShots[3] || null;
+        updates.project_screenshot_5 = newShots[4] || null;
+        updates.project_screenshot_6 = newShots[5] || null;
+      }
+
+      const updated = await updateProjectRecord(pk, updates);
+      if (!updated) {
+        res.status(404).json({ error: 'Project not found.' });
+        return;
+      }
+      const projects = await listProjects();
+      res.json({ success: true, project: updated, projects });
+    } catch (err) {
+      next(err);
     }
-
-    const filesMap = (req.files || {}) as Record<string, Express.Multer.File[]>;
-    const thumbFile = filesMap.thumbnailFile?.[0];
-    const shotFiles = filesMap.screenshotFiles || [];
-
-    const manualThumb = String(req.body?.project_thumbnail ?? '').trim();
-    if (thumbFile) {
-      project.project_thumbnail = `project_thumbnails/${thumbFile.filename}`;
-    } else if (manualThumb && isSafeHttpOrRelativeUrl(manualThumb)) {
-      project.project_thumbnail = manualThumb;
-    }
-
-    const yearVal = req.body?.year ? Number(req.body.year) : null;
-    project.name = String(req.body?.name ?? '').trim() || project.name;
-    project.client_country = String(req.body?.client_country ?? '').trim() || null;
-    project.type = String(req.body?.type ?? '').trim() || null;
-    project.year = Number.isFinite(yearVal) && yearVal ? yearVal : null;
-    project.summary = String(req.body?.summary ?? '').trim() || project.summary;
-    project.technologies_used = String(req.body?.technologies_used ?? '').trim() || null;
-    project.project_features = String(req.body?.project_features ?? '').trim() || null;
-    project.project_reviewer_name = String(req.body?.project_reviewer_name ?? '').trim() || null;
-    project.project_reviewer_occupation = String(req.body?.project_reviewer_occupation ?? '').trim() || null;
-    project.project_reviewer_testimonial = String(req.body?.project_reviewer_testimonial ?? '').trim() || null;
-
-    if (shotFiles.length > 0) {
-      const newShots = shotFiles.map((f) => `project_screenshots/${f.filename}`);
-      project.project_screenshot_1 = newShots[0] || null;
-      project.project_screenshot_2 = newShots[1] || null;
-      project.project_screenshot_3 = newShots[2] || null;
-      project.project_screenshot_4 = newShots[3] || null;
-      project.project_screenshot_5 = newShots[4] || null;
-      project.project_screenshot_6 = newShots[5] || null;
-    }
-
-    writeDb(db);
-    res.json({ success: true, project, projects: getSortedProjects() });
   });
 
-  app.post('/api/projects', requireAdminApi, (req: Request, res: Response) => {
-    const name = String(req.body?.name ?? '').trim();
-    const summary = String(req.body?.summary ?? '').trim();
-    if (!name || !summary) {
-      res.status(400).json({ error: 'name and summary are required' });
-      return;
+  app.post('/api/projects', requireAdminApi, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const name = String(req.body?.name ?? '').trim();
+      const summary = String(req.body?.summary ?? '').trim();
+      if (!name || !summary) {
+        res.status(400).json({ error: 'name and summary are required' });
+        return;
+      }
+      const thumb = req.body?.project_thumbnail ? String(req.body.project_thumbnail).trim() : '';
+      const yearVal = req.body?.year ? Number(req.body.year) : null;
+      const newProject = await createProjectRecord({
+        name,
+        type: req.body?.type ? String(req.body.type) : null,
+        client_country: req.body?.client_country ? String(req.body.client_country) : null,
+        summary,
+        project_thumbnail: isSafeHttpOrRelativeUrl(thumb) ? thumb : null,
+        year: Number.isFinite(yearVal) && yearVal ? yearVal : null,
+        technologies_used: req.body?.technologies_used ? String(req.body.technologies_used) : null,
+        project_features: req.body?.project_features ? String(req.body.project_features) : null,
+        project_screenshot_1: null,
+        project_screenshot_2: null,
+        project_screenshot_3: null,
+        project_screenshot_4: null,
+        project_screenshot_5: null,
+        project_screenshot_6: null,
+        project_screenshot_7: null,
+        project_screenshot_8: null,
+        project_screenshot_9: null,
+        project_reviewer_name: req.body?.project_reviewer_name ? String(req.body.project_reviewer_name) : null,
+        project_reviewer_occupation: req.body?.project_reviewer_occupation ? String(req.body.project_reviewer_occupation) : null,
+        project_reviewer_testimonial: req.body?.project_reviewer_testimonial ? String(req.body.project_reviewer_testimonial) : null,
+      });
+      res.status(201).json(newProject);
+    } catch (err) {
+      next(err);
     }
-    const db = readDb();
-    const nextId = db.projects.reduce((max, p) => Math.max(max, p.id), 0) + 1;
-    const thumb = req.body?.project_thumbnail ? String(req.body.project_thumbnail).trim() : '';
-    const newProject: Project = {
-      id: nextId,
-      name,
-      type: req.body?.type ?? null,
-      client_country: req.body?.client_country ?? null,
-      summary,
-      project_thumbnail: isSafeHttpOrRelativeUrl(thumb) ? thumb : null,
-      year: req.body?.year ? Number(req.body.year) : null,
-      technologies_used: req.body?.technologies_used ?? null,
-      project_features: req.body?.project_features ?? null,
-      project_screenshot_1: null,
-      project_screenshot_2: null,
-      project_screenshot_3: null,
-      project_screenshot_4: null,
-      project_screenshot_5: null,
-      project_screenshot_6: null,
-      project_screenshot_7: null,
-      project_screenshot_8: null,
-      project_screenshot_9: null,
-      project_reviewer_name: req.body?.project_reviewer_name ?? null,
-      project_reviewer_occupation: req.body?.project_reviewer_occupation ?? null,
-      project_reviewer_testimonial: req.body?.project_reviewer_testimonial ?? null,
-      created_at: new Date().toISOString().replace('T', ' ').slice(0, 19),
-    };
-    db.projects.unshift(newProject);
-    writeDb(db);
-    res.status(201).json(newProject);
   });
 
-  app.delete('/api/projects/:pk', requireAdminApi, (req: Request, res: Response) => {
-    const pk = Number(req.params.pk);
-    const db = readDb();
-    const before = db.projects.length;
-    db.projects = db.projects.filter((p) => p.id !== pk);
-    if (db.projects.length === before) {
-      res.status(404).json({ error: 'Project not found' });
-      return;
+  app.delete('/api/projects/:pk', requireAdminApi, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const pk = parsePositiveInt(req.params.pk);
+      if (!pk) {
+        res.status(400).json({ error: 'Invalid project id' });
+        return;
+      }
+      const deleted = await deleteProjectRecord(pk);
+      if (!deleted) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const projects = await listProjects();
+      res.json({ deleted: pk, projects });
+    } catch (err) {
+      next(err);
     }
-    writeDb(db);
-    res.json({ deleted: pk, projects: getSortedProjects() });
   });
 
-  app.get('/api/inquiries', requireAdminApi, (_req: Request, res: Response) => {
-    res.json(readDb().inquiries);
+  app.get('/api/inquiries', requireAdminApi, async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.json(await listInquiries());
+    } catch (err) {
+      next(err);
+    }
   });
 
-  app.delete('/api/inquiries/:pk', requireAdminApi, (req: Request, res: Response) => {
-    const pk = Number(req.params.pk);
-    const db = readDb();
-    const before = db.inquiries.length;
-    db.inquiries = db.inquiries.filter((inq) => inq.id !== pk);
-    if (db.inquiries.length === before) {
-      res.status(404).json({ error: 'Inquiry not found' });
-      return;
+  app.delete('/api/inquiries/:pk', requireAdminApi, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const pk = parsePositiveInt(req.params.pk);
+      if (!pk) {
+        res.status(400).json({ error: 'Invalid inquiry id' });
+        return;
+      }
+      const deleted = await deleteInquiryRecord(pk);
+      if (!deleted) {
+        res.status(404).json({ error: 'Inquiry not found' });
+        return;
+      }
+      res.json({ deleted: pk, inquiries: await listInquiries() });
+    } catch (err) {
+      next(err);
     }
-    writeDb(db);
-    res.json({ deleted: pk, inquiries: db.inquiries });
   });
 
   // Multer & API Error Handler
   app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith('/api/')) {
-      res.status(400).json({ error: err.message || 'Bad request' });
+      const isUploadOrValidationErr =
+        err instanceof multer.MulterError ||
+        /only .* allowed/i.test(err.message || '') ||
+        /invalid/i.test(err.message || '');
+      res.status(isUploadOrValidationErr ? 400 : 500).json({ error: err.message || 'Server error' });
       return;
     }
     next(err);
@@ -880,11 +1406,21 @@ async function startServer(): Promise<void> {
       return;
     }
     try {
-      const db = readDb();
+      const [sortedProjects, { banners, siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
+      const origin = resolveRequestOrigin(req);
+      const seo = getRouteSeo({
+        pathname: req.path,
+        origin,
+        projects: sortedProjects,
+        siteSettings,
+        banners,
+      });
+      const seoHeadHtml = renderSeoHeadHtml(seo);
+
       const bootstrapPayload = JSON.stringify({
-        projects: getSortedProjects(),
-        banners: db.banners,
-        siteSettings: db.siteSettings,
+        projects: sortedProjects,
+        banners,
+        siteSettings,
       }).replace(/</g, '\\u003c');
       const bootstrapScript = `<script>window.__BRINO_BOOTSTRAP__=${bootstrapPayload};</script>`;
 
@@ -895,8 +1431,14 @@ async function startServer(): Promise<void> {
       if (viteServer) {
         template = await viteServer.transformIndexHtml(req.originalUrl, template);
       }
-      const html = template.replace('<!--__BRINO_BOOTSTRAP__-->', bootstrapScript);
-      res.status(200).set({ 'Content-Type': 'text/html', 'Cache-Control': 'no-cache' }).end(html);
+      const html = template
+        .replace('<!--__BRINO_SEO_HEAD__-->', seoHeadHtml)
+        .replace('<!--__BRINO_BOOTSTRAP__-->', bootstrapScript);
+      res.setHeader('Link', `<${seo.canonicalUrl}>; rel="canonical"`);
+      if (seo.robots.includes('noindex')) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
+      res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }).end(html);
     } catch (err) {
       if (viteServer && err instanceof Error) {
         viteServer.ssrFixStacktrace(err);

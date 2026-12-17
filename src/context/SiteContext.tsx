@@ -82,25 +82,52 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
   }, [initial, refreshBootstrap]);
 
-  // Speculatively pre-decode all page banners & featured project thumbnails for 0ms route switches
+  // Speculatively pre-decode priority banners & top 3 featured project thumbnails, defer rest until idle
   useEffect(() => {
-    const urls = new Set<string>();
-    Object.values(banners).forEach((u) => {
-      if (u) urls.add(u);
-    });
-    projects.slice(0, 12).forEach((p) => {
+    const priorityUrls = new Set<string>(
+      [banners.home, banners.services, banners.portfolio, banners.about].filter(Boolean)
+    );
+    const deferredUrls = new Set<string>(
+      [banners.contact, banners.careers, banners.legal].filter(Boolean)
+    );
+    projects.slice(0, 14).forEach((p, idx) => {
       if (p.project_thumbnail) {
-        urls.add(/^(https?:\/\/|\/)/i.test(p.project_thumbnail) ? p.project_thumbnail : `/media/${p.project_thumbnail}`);
+        const resolved = /^(https?:\/\/|\/)/i.test(p.project_thumbnail)
+          ? p.project_thumbnail
+          : `/media/${p.project_thumbnail}`;
+        if (idx < 3) priorityUrls.add(resolved);
+        else deferredUrls.add(resolved);
       }
     });
-    const timer = window.setTimeout(() => {
-      urls.forEach((src) => {
+
+    const preloadList = (list: Set<string>) => {
+      list.forEach((src) => {
         const img = new Image();
         img.decoding = 'async';
         img.src = src;
       });
-    }, 80);
-    return () => window.clearTimeout(timer);
+    };
+
+    const priorityTimer = window.setTimeout(() => preloadList(priorityUrls), 120);
+    let idleTimer: number | undefined;
+    let idleHandle: number | undefined;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      idleHandle = win.requestIdleCallback(() => preloadList(deferredUrls), { timeout: 2200 });
+    } else {
+      idleTimer = window.setTimeout(() => preloadList(deferredUrls), 1100);
+    }
+
+    return () => {
+      window.clearTimeout(priorityTimer);
+      if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+      if (idleHandle !== undefined && win.cancelIdleCallback) {
+        win.cancelIdleCallback(idleHandle);
+      }
+    };
   }, [banners, projects]);
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import { resolveMediaUrl } from '../types';
 import { useSite } from '../context/SiteContext';
 import { SmartImage } from './ui/MotionPrimitives';
 
-export function ProjectCard({ project }: { project: Project; index?: number }) {
+export function ProjectCard({ project, index = 0 }: { project: Project; index?: number }) {
   const { navigate } = useSite();
   const thumbSrc = resolveMediaUrl(project.project_thumbnail, '/static/images/portfolio/1.jpg');
 
@@ -26,6 +26,7 @@ export function ProjectCard({ project }: { project: Project; index?: number }) {
             src={thumbSrc}
             alt={`${project.name}${project.client_country ? ` — ${project.client_country}` : ''}`}
             fallbackTitle={project.name}
+            loading={index < 3 ? 'eager' : 'lazy'}
             className="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
           />
         </div>

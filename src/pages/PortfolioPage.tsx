@@ -8,11 +8,11 @@ import { ProjectCard } from '../components/ProjectCard';
 
 type FilterKey = 'all' | 'commerce' | 'ai' | 'enterprise';
 
-const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
-  { key: 'all', label: 'All Projects' },
-  { key: 'commerce', label: 'eCommerce & Mobile' },
-  { key: 'ai', label: 'AI Agents & Private LLM' },
-  { key: 'enterprise', label: 'Enterprise & FinTech' },
+const FILTER_OPTIONS: Array<{ key: FilterKey; label: string; mobileLabel: string }> = [
+  { key: 'all', label: 'All Projects', mobileLabel: 'All Projects' },
+  { key: 'commerce', label: 'eCommerce & Mobile', mobileLabel: 'Commerce & Apps' },
+  { key: 'ai', label: 'AI Agents & Private LLM', mobileLabel: 'AI & Private LLM' },
+  { key: 'enterprise', label: 'Enterprise & FinTech', mobileLabel: 'Enterprise' },
 ];
 
 function classifyProject(project: Project): FilterKey {
@@ -85,7 +85,8 @@ export function PortfolioPage() {
                         className="absolute inset-0 rounded-lg bg-[#0f172a] shadow-sm"
                       />
                     )}
-                    <span className="relative z-10">{opt.label}</span>
+                    <span className="relative z-10 sm:hidden">{opt.mobileLabel}</span>
+                    <span className="relative z-10 hidden sm:inline">{opt.label}</span>
                   </button>
                 );
               })}

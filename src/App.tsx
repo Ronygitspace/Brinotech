@@ -16,29 +16,23 @@ import { CareersPage } from './pages/CareersPage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPage, TermsPage } from './pages/LegalPages';
 import { AdminPage } from './pages/AdminPage';
+import { getRouteSeo } from './seo/seoConfig';
+import { applyClientSeo } from './seo/applyClientSeo';
 
 function AppRoutes() {
-  const { currentPath, estimateOpen } = useSite();
+  const { currentPath, estimateOpen, projects, siteSettings, banners } = useSite();
 
-  // Dynamic document title per route
+  // Dynamic per-route SEO, OpenGraph, canonical & Schema.org JSON-LD sync
   useEffect(() => {
-    const titles: Record<string, string> = {
-      '/': 'Brinotech — Software, Web, Mobile & AI Engineering',
-      '/services': 'Services | Brinotech',
-      '/portfolio': 'Portfolio | Brinotech',
-      '/about': 'About Us | Brinotech',
-      '/careers': 'Careers | Brinotech',
-      '/contact': 'Contact Us | Brinotech',
-      '/admin': 'Admin Portal | Brinotech',
-      '/privacy': 'Privacy Policy | Brinotech',
-      '/terms-and-conditions': 'Terms & Conditions | Brinotech',
-    };
-    if (titles[currentPath]) {
-      document.title = titles[currentPath];
-    } else if (currentPath.startsWith('/projects/')) {
-      document.title = 'Case Study | Brinotech';
-    }
-  }, [currentPath]);
+    const seo = getRouteSeo({
+      pathname: currentPath,
+      origin: window.location.origin,
+      projects,
+      siteSettings,
+      banners,
+    });
+    applyClientSeo(seo);
+  }, [currentPath, projects, siteSettings, banners]);
 
   const lenisRef = React.useRef<Lenis | null>(null);
 
