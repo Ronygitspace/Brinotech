@@ -1053,8 +1053,10 @@ async function startServer(): Promise<void> {
     const ext = path.extname(diskFile).toLowerCase();
 
     if ((ext === '.jpg' || ext === '.jpeg' || ext === '.png') && String(req.headers.accept || '').includes('image/webp')) {
+      const sidecarWebpPath = `${diskFile}.webp`;
       const relFromRoot = path.relative(ROOT_DIR, diskFile);
-      const webpPath = path.join(OPT_CACHE_DIR, relFromRoot + '.webp');
+      const optWebpPath = path.join(OPT_CACHE_DIR, relFromRoot + '.webp');
+      const webpPath = fs.existsSync(sidecarWebpPath) ? sidecarWebpPath : optWebpPath;
       let cachedWebp = webpMemoryCache.get(webpPath);
       if (!cachedWebp && fs.existsSync(webpPath)) {
         const buf = fs.readFileSync(webpPath);
@@ -1814,6 +1816,30 @@ async function startServer(): Promise<void> {
       .catch((err) => {
         console.warn('[Startup Warm] Non-fatal Supabase warm warning:', err);
       });
+
+    const keepAliveTarget = [
+      process.env.KEEPALIVE_URL,
+      process.env.APP_URL,
+      process.env.RENDER_EXTERNAL_URL,
+    ]
+      .map((v) => String(v || '').trim())
+      .find((v) => isSafeExternalUrl(v));
+
+    if (
+      IS_PROD &&
+      process.env.RENDER &&
+      process.env.ENABLE_KEEPALIVE !== 'false' &&
+      keepAliveTarget
+    ) {
+      const healthUrl = `${keepAliveTarget.replace(/\/+$/, '')}/api/health`;
+      const timer = setInterval(() => {
+        fetch(healthUrl, {
+          headers: { 'User-Agent': 'Brinotech-KeepAlive/1.0' },
+          signal: AbortSignal.timeout(5000),
+        }).catch(() => {});
+      }, 10 * 60 * 1000);
+      timer.unref();
+    }
   });
 }
 

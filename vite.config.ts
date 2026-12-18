@@ -58,7 +58,8 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,ico,svg,woff,woff2}', 'apple-touch-icon.png'],
+          globIgnores: ['assets/aistudio/**', 'pwa-*.png', 'src/**'],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
