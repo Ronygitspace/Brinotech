@@ -68,14 +68,17 @@ export default defineConfig(() => {
               urlPattern: ({request}) => request.mode === 'navigate',
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'brino-pages-cache',
+                cacheName: 'brino-pages-cache-v2',
                 networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 24 * 14,
                 },
                 cacheableResponse: {
-                  statuses: [0, 200],
+                  statuses: [200],
+                  headers: {
+                    'x-brino-app': '1',
+                  },
                 },
               },
             },
@@ -83,14 +86,17 @@ export default defineConfig(() => {
               urlPattern: /^\/api\/(bootstrap|projects|banners|settings)/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'brino-api-cache',
+                cacheName: 'brino-api-cache-v2',
                 networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 24 * 7,
                 },
                 cacheableResponse: {
-                  statuses: [0, 200],
+                  statuses: [200],
+                  headers: {
+                    'x-brino-app': '1',
+                  },
                 },
               },
             },

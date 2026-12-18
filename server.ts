@@ -32,11 +32,33 @@ const THUMBS_UPLOAD_DIR = path.join(ROOT_DIR, 'static', 'media', 'project_thumbn
 const SHOTS_UPLOAD_DIR = path.join(ROOT_DIR, 'static', 'media', 'project_screenshots');
 const OPT_CACHE_DIR = path.join(ROOT_DIR, '.opt-cache');
 const PORT = Number(process.env.PORT) || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_DIST_RUNTIME = path.basename(__dirname) === 'dist';
+const IS_PROD = process.env.NODE_ENV === 'production' || IS_DIST_RUNTIME;
 
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
 const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const SUPABASE_STORAGE_BUCKET = String(process.env.SUPABASE_STORAGE_BUCKET || 'brinotech-media').trim() || 'brinotech-media';
+const SUPABASE_TIMEOUT_MS = 4500;
+
+const supabaseFetch: typeof fetch = async (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SUPABASE_TIMEOUT_MS);
+  const upstreamSignal = init?.signal;
+  const onUpstreamAbort = () => controller.abort();
+  if (upstreamSignal) {
+    if (upstreamSignal.aborted) {
+      controller.abort();
+    } else {
+      upstreamSignal.addEventListener('abort', onUpstreamAbort, { once: true });
+    }
+  }
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    upstreamSignal?.removeEventListener('abort', onUpstreamAbort);
+  }
+};
 
 const supabase: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
@@ -44,6 +66,9 @@ const supabase: SupabaseClient | null =
         auth: {
           persistSession: false,
           autoRefreshToken: false,
+        },
+        global: {
+          fetch: supabaseFetch,
         },
       })
     : null;
@@ -391,7 +416,9 @@ async function getSiteConfig(): Promise<{ siteSettings: SiteSettings; banners: R
     }
     console.warn('[Supabase Fallback] Falling back to local site settings:', error.message);
     const db = readLocalDb();
-    return { siteSettings: db.siteSettings, banners: db.banners };
+    const fallback = { siteSettings: db.siteSettings, banners: db.banners };
+    siteConfigCache = { value: fallback, expiresAt: Date.now() + 10_000 };
+    return fallback;
   }
 
   const rawBanners =
@@ -489,15 +516,22 @@ async function listProjects(): Promise<Project[]> {
     return projectsCache.value;
   }
 
-  if (!seedVerified) {
-    await ensureSupabaseSeeded();
-  }
-
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('projects')
     .select('*')
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
+
+  if (!error && (!data || data.length === 0) && !seedVerified && readLocalDb().projects.length > 0) {
+    await ensureSupabaseSeeded();
+    const retry = await supabase
+      .from('projects')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     if (projectsCache?.value) {
@@ -505,7 +539,9 @@ async function listProjects(): Promise<Project[]> {
       return projectsCache.value;
     }
     console.warn('[Supabase Fallback] Falling back to local projects:', error.message);
-    return sortProjectsDesc(readLocalDb().projects);
+    const fallback = sortProjectsDesc(readLocalDb().projects);
+    projectsCache = { value: fallback, expiresAt: Date.now() + 10_000 };
+    return fallback;
   }
   const normalized = (data || []).map((row) => normalizeProjectRow(row as Record<string, unknown>));
   projectsCache = { value: normalized, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
@@ -1192,8 +1228,8 @@ async function startServer(): Promise<void> {
     next();
   });
 
-  // Render / Load-Balancer Health Check
-  app.get('/api/health', (_req: Request, res: Response) => {
+  // Render / Load-Balancer Health Checks
+  app.get(['/api/health', '/healthz'], (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).json({
       ok: true,
@@ -1207,6 +1243,7 @@ async function startServer(): Promise<void> {
   app.get('/api/bootstrap', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const [projects, { banners, siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
+      res.setHeader('X-Brino-App', '1');
       sendCompressedPayload(
         req,
         res,
@@ -1749,6 +1786,7 @@ async function startServer(): Promise<void> {
       const html = template
         .replace('<!--__BRINO_SEO_HEAD__-->', seoHeadHtml)
         .replace('<!--__BRINO_BOOTSTRAP__-->', bootstrapScript);
+      res.setHeader('X-Brino-App', '1');
       res.setHeader('Link', `<${seo.canonicalUrl}>; rel="canonical"`);
       if (seo.robots.includes('noindex')) {
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -1761,6 +1799,13 @@ async function startServer(): Promise<void> {
       next(err);
     }
   });
+
+  if (IS_PROD) {
+    const distTemplatePath = path.join(ROOT_DIR, 'dist', 'index.html');
+    if (fs.existsSync(distTemplatePath)) {
+      prodTemplateCache = fs.readFileSync(distTemplatePath, 'utf-8');
+    }
+  }
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Brinotech React + Express server listening on http://0.0.0.0:${PORT}`);
