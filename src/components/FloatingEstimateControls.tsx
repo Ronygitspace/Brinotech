@@ -109,10 +109,11 @@ export function FloatingEstimateControls() {
                 exit={{ opacity: 0, y: -8, scale: 0.95 }}
                 transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                 aria-label="Message Brinotech directly on WhatsApp"
-                className="inline-flex min-h-[44px] items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white border border-white/15 shadow-[0_14px_32px_rgba(22,163,74,0.32)] font-[var(--font-display)] text-xs sm:text-sm font-bold whitespace-nowrap transition-colors"
+                className="inline-flex h-11 w-[136px] sm:w-[176px] items-center justify-center gap-2 px-3.5 sm:px-4 rounded-xl bg-[#0f172a] text-white border border-[#fbac3b]/45 shadow-[0_14px_32px_rgba(15,23,42,0.28)] hover:bg-[#fbac3b] hover:text-[#0f172a] font-[var(--font-display)] text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer"
               >
-                <WhatsAppIcon className="w-4 h-4 shrink-0" />
-                <span>WhatsApp</span>
+                <WhatsAppIcon className="w-4 h-4 text-current shrink-0" />
+                <span className="sm:hidden">WhatsApp</span>
+                <span className="hidden sm:inline">WhatsApp Chat</span>
               </motion.a>
             ) : (
               <motion.button
@@ -123,7 +124,7 @@ export function FloatingEstimateControls() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.95 }}
                 transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2.5 sm:px-4 rounded-xl bg-[#0f172a] text-white border border-[#fbac3b]/45 shadow-[0_14px_32px_rgba(15,23,42,0.28)] hover:bg-[#fbac3b] hover:text-[#0f172a] font-[var(--font-display)] text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer"
+                className="inline-flex h-11 w-[136px] sm:w-[176px] items-center justify-center gap-2 px-3.5 sm:px-4 rounded-xl bg-[#0f172a] text-white border border-[#fbac3b]/45 shadow-[0_14px_32px_rgba(15,23,42,0.28)] hover:bg-[#fbac3b] hover:text-[#0f172a] font-[var(--font-display)] text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer"
                 aria-label="Open Project Scope and Estimate Calculator"
               >
                 <Calculator className="w-4 h-4 text-current shrink-0" aria-hidden="true" />

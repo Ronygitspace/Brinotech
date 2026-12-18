@@ -19,7 +19,13 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ROOT_DIR = fs.existsSync(path.join(__dirname, 'data')) ? __dirname : path.resolve(__dirname, '..');
+const ROOT_DIR = fs.existsSync(path.join(__dirname, 'package.json'))
+  ? __dirname
+  : fs.existsSync(path.join(__dirname, '..', 'package.json'))
+    ? path.resolve(__dirname, '..')
+    : fs.existsSync(path.join(__dirname, 'data'))
+      ? __dirname
+      : path.resolve(__dirname, '..');
 const DATA_FILE = path.join(ROOT_DIR, 'data', 'db.json');
 const BANNERS_UPLOAD_DIR = path.join(ROOT_DIR, 'static', 'media', 'banners');
 const THUMBS_UPLOAD_DIR = path.join(ROOT_DIR, 'static', 'media', 'project_thumbnails');
@@ -379,7 +385,13 @@ async function getSiteConfig(): Promise<{ siteSettings: SiteSettings; banners: R
     .maybeSingle();
 
   if (error) {
-    throw new Error(`Failed to fetch site settings from Supabase: ${error.message}`);
+    if (siteConfigCache?.value) {
+      console.warn('[Supabase Fallback] Returning cached site settings:', error.message);
+      return siteConfigCache.value;
+    }
+    console.warn('[Supabase Fallback] Falling back to local site settings:', error.message);
+    const db = readLocalDb();
+    return { siteSettings: db.siteSettings, banners: db.banners };
   }
 
   const rawBanners =
@@ -488,7 +500,12 @@ async function listProjects(): Promise<Project[]> {
     .order('id', { ascending: false });
 
   if (error) {
-    throw new Error(`Failed to fetch projects from Supabase: ${error.message}`);
+    if (projectsCache?.value) {
+      console.warn('[Supabase Fallback] Returning cached projects:', error.message);
+      return projectsCache.value;
+    }
+    console.warn('[Supabase Fallback] Falling back to local projects:', error.message);
+    return sortProjectsDesc(readLocalDb().projects);
   }
   const normalized = (data || []).map((row) => normalizeProjectRow(row as Record<string, unknown>));
   projectsCache = { value: normalized, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
@@ -761,7 +778,11 @@ function parseCookies(req: Request): Record<string, string> {
     if (idx > 0) {
       const k = part.slice(0, idx).trim();
       const v = part.slice(idx + 1).trim();
-      out[k] = decodeURIComponent(v);
+      try {
+        out[k] = decodeURIComponent(v);
+      } catch {
+        out[k] = v;
+      }
     }
   }
   return out;
@@ -975,12 +996,17 @@ async function startServer(): Promise<void> {
     let diskFile: string | null = null;
     for (const [prefix, dirRoot] of ASSET_ROUTE_ROOTS) {
       if (reqPath.startsWith(prefix)) {
-        const rel = decodeURIComponent(reqPath.slice(prefix.length));
-        const candidate = path.resolve(dirRoot, rel);
-        if (candidate.startsWith(dirRoot)) {
-          diskFile = candidate;
+        try {
+          const rel = decodeURIComponent(reqPath.slice(prefix.length));
+          const resolvedRoot = path.resolve(dirRoot);
+          const candidate = path.resolve(resolvedRoot, rel);
+          if (candidate.startsWith(resolvedRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+            diskFile = candidate;
+            break;
+          }
+        } catch {
+          // ignore malformed URI sequences cleanly
         }
-        break;
       }
     }
     if (!diskFile) {
@@ -1667,6 +1693,8 @@ async function startServer(): Promise<void> {
   app.get('*', async (req: Request, res: Response, next: NextFunction) => {
     if (
       req.path.startsWith('/api/') ||
+      req.path.startsWith('/assets/') ||
+      req.path.startsWith('/src/assets/') ||
       req.path.startsWith('/static/') ||
       req.path.startsWith('/media/') ||
       req.path.startsWith('/images/') ||
@@ -1675,7 +1703,8 @@ async function startServer(): Promise<void> {
       req.path === '/dev-sw.js' ||
       req.path === '/registerSW.js' ||
       req.path === '/manifest.webmanifest' ||
-      req.path.startsWith('/workbox-')
+      req.path.startsWith('/workbox-') ||
+      /\.(js|css|map|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|eot|json|webmanifest|txt|xml)$/i.test(req.path)
     ) {
       next();
       return;
@@ -1733,12 +1762,18 @@ async function startServer(): Promise<void> {
     }
   });
 
-  await ensureSupabaseSeeded();
-  await Promise.allSettled([listProjects(), getSiteConfig()]);
-
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Brinotech React + Express server listening on http://0.0.0.0:${PORT}`);
+    void ensureSupabaseSeeded()
+      .then(() => Promise.allSettled([listProjects(), getSiteConfig()]))
+      .catch((err) => {
+        console.warn('[Startup Warm] Non-fatal Supabase warm warning:', err);
+      });
   });
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Process Warning] Unhandled promise rejection:', reason);
+});
 
 startServer();
