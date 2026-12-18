@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
+import http from 'http';
 import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -1696,15 +1697,41 @@ async function startServer(): Promise<void> {
     next(err);
   });
 
+  const httpServer = http.createServer(app);
+
   // Mount Vite Dev Middleware or Production Static Bundle
   let viteServer: import('vite').ViteDevServer | null = null;
   if (!IS_PROD) {
     const { createServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     viteServer = await createServer({
       root: ROOT_DIR,
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(hmrDisabled ? { hmr: false, ws: false } : { ws: { server: httpServer } }),
+      },
       appType: 'custom',
     });
+    if (hmrDisabled) {
+      app.get('/@vite/client', async (_req: Request, res: Response, next: NextFunction) => {
+        try {
+          const transformed = await viteServer?.transformRequest('/@vite/client');
+          if (!transformed) {
+            next();
+            return;
+          }
+          const patched = transformed.code
+            .replaceAll('await wsTransport.connect(handlers);', 'return;')
+            .replaceAll('await wsTransport.disconnect();', 'return;')
+            .replaceAll('wsTransport.send(data);', 'return;');
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          res.send(patched);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
     app.use(viteServer.middlewares);
   } else {
     const distDir = path.join(ROOT_DIR, 'dist');
@@ -1809,7 +1836,7 @@ async function startServer(): Promise<void> {
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Brinotech React + Express server listening on http://0.0.0.0:${PORT}`);
     void ensureSupabaseSeeded()
       .then(() => Promise.allSettled([listProjects(), getSiteConfig()]))
