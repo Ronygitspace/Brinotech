@@ -129,6 +129,50 @@ let dbCache: DatabaseSchema | null = null;
 const staticAssetCache = new Map<string, { raw: Buffer; gz: Buffer; br: Buffer; contentType: string; etag: string }>();
 const webpMemoryCache = new Map<string, { buf: Buffer; etag: string }>();
 
+const DATA_CACHE_TTL_MS = 30_000;
+let siteConfigCache: { value: { siteSettings: SiteSettings; banners: Record<BannerPageKey, string> }; expiresAt: number } | null = null;
+let projectsCache: { value: Project[]; expiresAt: number } | null = null;
+let prodTemplateCache: string | null = null;
+
+function invalidateSiteConfigCache(): void {
+  siteConfigCache = null;
+}
+
+function invalidateProjectsCache(): void {
+  projectsCache = null;
+}
+
+function sendCompressedPayload(
+  req: Request,
+  res: Response,
+  statusCode: number,
+  contentType: string,
+  payload: string,
+  cacheControl: string
+): void {
+  const buf = Buffer.from(payload, 'utf-8');
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Cache-Control', cacheControl);
+  res.setHeader('Vary', 'Accept-Encoding');
+
+  const enc = String(req.headers['accept-encoding'] || '');
+  if (buf.length > 512 && enc.includes('br')) {
+    res.setHeader('Content-Encoding', 'br');
+    res.status(statusCode).end(
+      zlib.brotliCompressSync(buf, {
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 },
+      })
+    );
+    return;
+  }
+  if (buf.length > 512 && enc.includes('gzip')) {
+    res.setHeader('Content-Encoding', 'gzip');
+    res.status(statusCode).end(zlib.gzipSync(buf, { level: 6 }));
+    return;
+  }
+  res.status(statusCode).end(buf);
+}
+
 function readLocalDb(): DatabaseSchema {
   if (dbCache) return dbCache;
   if (!fs.existsSync(DATA_FILE)) {
@@ -324,6 +368,10 @@ async function getSiteConfig(): Promise<{ siteSettings: SiteSettings; banners: R
     return { siteSettings: db.siteSettings, banners: db.banners };
   }
 
+  if (siteConfigCache && siteConfigCache.expiresAt > Date.now()) {
+    return siteConfigCache.value;
+  }
+
   const { data, error } = await supabase
     .from('site_settings')
     .select('phone, email, address, hours, facebook_url, linkedin_url, banners')
@@ -353,7 +401,9 @@ async function getSiteConfig(): Promise<{ siteSettings: SiteSettings; banners: R
     linkedinUrl: data?.linkedin_url ? String(data.linkedin_url) : DEFAULT_SITE_SETTINGS.linkedinUrl,
   };
 
-  return { siteSettings, banners };
+  const result = { siteSettings, banners };
+  siteConfigCache = { value: result, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
+  return result;
 }
 
 async function saveSiteSettings(nextSettings: SiteSettings): Promise<SiteSettings> {
@@ -383,6 +433,7 @@ async function saveSiteSettings(nextSettings: SiteSettings): Promise<SiteSetting
   if (error) {
     throw new Error(`Failed to update site settings in Supabase: ${error.message}`);
   }
+  invalidateSiteConfigCache();
   return nextSettings;
 }
 
@@ -413,12 +464,17 @@ async function saveBanners(nextBanners: Record<BannerPageKey, string>): Promise<
   if (error) {
     throw new Error(`Failed to update banners in Supabase: ${error.message}`);
   }
+  invalidateSiteConfigCache();
   return nextBanners;
 }
 
 async function listProjects(): Promise<Project[]> {
   if (!supabase) {
     return sortProjectsDesc(readLocalDb().projects);
+  }
+
+  if (projectsCache && projectsCache.expiresAt > Date.now()) {
+    return projectsCache.value;
   }
 
   if (!seedVerified) {
@@ -434,7 +490,9 @@ async function listProjects(): Promise<Project[]> {
   if (error) {
     throw new Error(`Failed to fetch projects from Supabase: ${error.message}`);
   }
-  return (data || []).map((row) => normalizeProjectRow(row as Record<string, unknown>));
+  const normalized = (data || []).map((row) => normalizeProjectRow(row as Record<string, unknown>));
+  projectsCache = { value: normalized, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
+  return normalized;
 }
 
 async function getProjectById(pk: number): Promise<Project | null> {
@@ -465,6 +523,7 @@ async function createProjectRecord(payload: Omit<Project, 'id' | 'created_at'>):
 
   const { data, error } = await supabase.from('projects').insert(payload).select('*').single();
   if (!error && data) {
+    invalidateProjectsCache();
     return normalizeProjectRow(data as Record<string, unknown>);
   }
 
@@ -484,6 +543,7 @@ async function createProjectRecord(payload: Omit<Project, 'id' | 'created_at'>):
         .select('*')
         .single();
       if (!retry.error && retry.data) {
+        invalidateProjectsCache();
         return normalizeProjectRow(retry.data as Record<string, unknown>);
       }
       if (retry.error?.code !== '23505') {
@@ -512,6 +572,7 @@ async function updateProjectRecord(
   if (error) {
     throw new Error(`Failed to update project in Supabase: ${error.message}`);
   }
+  invalidateProjectsCache();
   return data ? normalizeProjectRow(data as Record<string, unknown>) : null;
 }
 
@@ -529,6 +590,7 @@ async function deleteProjectRecord(pk: number): Promise<boolean> {
   if (error) {
     throw new Error(`Failed to delete project in Supabase: ${error.message}`);
   }
+  invalidateProjectsCache();
   return Array.isArray(data) && data.length > 0;
 }
 
@@ -886,6 +948,7 @@ const COMPRESSIBLE_MIME: Record<string, string> = {
 };
 
 const ASSET_ROUTE_ROOTS: Array<[string, string]> = [
+  ...(IS_PROD ? [['/assets/', path.join(ROOT_DIR, 'dist', 'assets')] as [string, string]] : []),
   ['/static/', path.join(ROOT_DIR, 'static')],
   ['/media/', path.join(ROOT_DIR, 'static', 'media')],
   ['/images/', path.join(ROOT_DIR, 'static', 'images')],
@@ -979,7 +1042,11 @@ async function startServer(): Promise<void> {
 
     res.setHeader('Content-Type', entry.contentType);
     res.setHeader('Vary', 'Accept-Encoding');
-    res.setHeader('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=604800');
+    const isHashedBundle = reqPath.startsWith('/assets/') && /-[A-Za-z0-9_-]{6,}\./.test(path.basename(diskFile));
+    res.setHeader(
+      'Cache-Control',
+      req.query.v || isHashedBundle ? 'public, max-age=31536000, immutable' : 'public, max-age=604800'
+    );
     res.setHeader('ETag', entry.etag);
 
     if (req.headers['if-none-match'] === entry.etag) {
@@ -1006,22 +1073,55 @@ async function startServer(): Promise<void> {
   app.use('/images', express.static(path.join(ROOT_DIR, 'static', 'images'), longStaticOpts));
   app.use('/src/assets', express.static(path.join(ROOT_DIR, 'src', 'assets'), longStaticOpts));
   app.use('/assets', express.static(path.join(ROOT_DIR, 'public', 'assets'), longStaticOpts));
+  app.use(express.static(path.join(ROOT_DIR, 'public'), { index: false, maxAge: '7d', etag: true }));
 
-  // Search Engine & Generative AI (GEO) Discovery Endpoints
+  // Trailing-slash 301 canonicalization (never split PageRank across /services and /services/)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if ((req.method === 'GET' || req.method === 'HEAD') && req.path.length > 1 && req.path.endsWith('/') && !req.path.startsWith('/api/')) {
+      const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+      const target = `${req.path.replace(/\/+$/, '') || '/'}${qs}`;
+      res.redirect(301, target);
+      return;
+    }
+    next();
+  });
+
+  // Search Engine, Security & Generative AI (GEO) Discovery Endpoints
   app.get('/robots.txt', (req: Request, res: Response) => {
     const origin = resolveRequestOrigin(req);
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(buildRobotsTxt(origin));
+    sendCompressedPayload(req, res, 200, 'text/plain; charset=utf-8', buildRobotsTxt(origin), 'public, max-age=3600');
+  });
+
+  app.get('/.well-known/security.txt', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const origin = resolveRequestOrigin(req);
+      const { siteSettings } = await getSiteConfig();
+      const securityBody = [
+        `Contact: mailto:${siteSettings.email || 'info@brinotech.net'}`,
+        `Canonical: ${origin}/.well-known/security.txt`,
+        'Preferred-Languages: en, bn',
+        `Policy: ${origin}/privacy`,
+        'Expires: 2028-12-31T23:59:59.000Z',
+        '',
+      ].join('\n');
+      sendCompressedPayload(req, res, 200, 'text/plain; charset=utf-8', securityBody, 'public, max-age=86400');
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.get('/sitemap.xml', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const origin = resolveRequestOrigin(req);
-      const projects = await listProjects();
-      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.send(buildSitemapXml(origin, projects));
+      const [projects, { banners }] = await Promise.all([listProjects(), getSiteConfig()]);
+      sendCompressedPayload(
+        req,
+        res,
+        200,
+        'application/xml; charset=utf-8',
+        buildSitemapXml(origin, projects, banners),
+        'public, max-age=3600'
+      );
     } catch (err) {
       next(err);
     }
@@ -1031,9 +1131,14 @@ async function startServer(): Promise<void> {
     try {
       const origin = resolveRequestOrigin(req);
       const [projects, { siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.send(buildLlmsTxt(origin, projects, siteSettings, false));
+      sendCompressedPayload(
+        req,
+        res,
+        200,
+        'text/plain; charset=utf-8',
+        buildLlmsTxt(origin, projects, siteSettings, false),
+        'public, max-age=3600'
+      );
     } catch (err) {
       next(err);
     }
@@ -1043,9 +1148,14 @@ async function startServer(): Promise<void> {
     try {
       const origin = resolveRequestOrigin(req);
       const [projects, { siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.send(buildLlmsTxt(origin, projects, siteSettings, true));
+      sendCompressedPayload(
+        req,
+        res,
+        200,
+        'text/plain; charset=utf-8',
+        buildLlmsTxt(origin, projects, siteSettings, true),
+        'public, max-age=3600'
+      );
     } catch (err) {
       next(err);
     }
@@ -1068,14 +1178,17 @@ async function startServer(): Promise<void> {
   });
 
   // Public Bootstrap & Content REST APIs
-  app.get('/api/bootstrap', async (_req: Request, res: Response, next: NextFunction) => {
+  app.get('/api/bootstrap', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const [projects, { banners, siteSettings }] = await Promise.all([listProjects(), getSiteConfig()]);
-      res.json({
-        projects,
-        banners,
-        siteSettings,
-      });
+      sendCompressedPayload(
+        req,
+        res,
+        200,
+        'application/json; charset=utf-8',
+        JSON.stringify({ projects, banners, siteSettings }),
+        'no-cache'
+      );
     } catch (err) {
       next(err);
     }
@@ -1530,7 +1643,24 @@ async function startServer(): Promise<void> {
     app.use(viteServer.middlewares);
   } else {
     const distDir = path.join(ROOT_DIR, 'dist');
-    app.use(express.static(distDir, { index: false, maxAge: '30d' }));
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '30d',
+        setHeaders(res, filePath) {
+          const base = path.basename(filePath);
+          if (base === 'sw.js' || base === 'registerSW.js' || base === 'manifest.webmanifest') {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+          if (base === 'sw.js') {
+            res.setHeader('Service-Worker-Allowed', '/');
+          }
+          if (base === 'manifest.webmanifest') {
+            res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          }
+        },
+      })
+    );
   }
 
   // SPA HTML Catch-All with 0ms Inline Bootstrap Hydration
@@ -1539,7 +1669,13 @@ async function startServer(): Promise<void> {
       req.path.startsWith('/api/') ||
       req.path.startsWith('/static/') ||
       req.path.startsWith('/media/') ||
-      req.path.startsWith('/images/')
+      req.path.startsWith('/images/') ||
+      req.path.startsWith('/.well-known/') ||
+      req.path === '/sw.js' ||
+      req.path === '/dev-sw.js' ||
+      req.path === '/registerSW.js' ||
+      req.path === '/manifest.webmanifest' ||
+      req.path.startsWith('/workbox-')
     ) {
       next();
       return;
@@ -1554,7 +1690,13 @@ async function startServer(): Promise<void> {
         siteSettings,
         banners,
       });
-      const seoHeadHtml = renderSeoHeadHtml(seo);
+      const supabasePreconnect = SUPABASE_URL
+        ? `\n    <link rel="preconnect" href="${SUPABASE_URL.replace(/"/g, '&quot;')}" crossorigin />`
+        : '';
+      const heroPreload = seo.ogImage
+        ? `\n    <link rel="preload" as="image" href="${seo.ogImage.replace(/"/g, '&quot;')}" fetchpriority="high" />`
+        : '';
+      const seoHeadHtml = `${renderSeoHeadHtml(seo)}${supabasePreconnect}${heroPreload}`;
 
       const bootstrapPayload = JSON.stringify({
         projects: sortedProjects,
@@ -1563,12 +1705,17 @@ async function startServer(): Promise<void> {
       }).replace(/</g, '\\u003c');
       const bootstrapScript = `<script>window.__BRINO_BOOTSTRAP__=${bootstrapPayload};</script>`;
 
-      const htmlPath = IS_PROD
-        ? path.join(ROOT_DIR, 'dist', 'index.html')
-        : path.join(ROOT_DIR, 'index.html');
-      let template = fs.readFileSync(htmlPath, 'utf-8');
-      if (viteServer) {
-        template = await viteServer.transformIndexHtml(req.originalUrl, template);
+      let template: string;
+      if (IS_PROD) {
+        if (!prodTemplateCache) {
+          prodTemplateCache = fs.readFileSync(path.join(ROOT_DIR, 'dist', 'index.html'), 'utf-8');
+        }
+        template = prodTemplateCache;
+      } else {
+        template = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf-8');
+        if (viteServer) {
+          template = await viteServer.transformIndexHtml(req.originalUrl, template);
+        }
       }
       const html = template
         .replace('<!--__BRINO_SEO_HEAD__-->', seoHeadHtml)
@@ -1577,7 +1724,7 @@ async function startServer(): Promise<void> {
       if (seo.robots.includes('noindex')) {
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       }
-      res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }).end(html);
+      sendCompressedPayload(req, res, 200, 'text/html; charset=utf-8', html, 'no-cache');
     } catch (err) {
       if (viteServer && err instanceof Error) {
         viteServer.ssrFixStacktrace(err);
@@ -1587,6 +1734,7 @@ async function startServer(): Promise<void> {
   });
 
   await ensureSupabaseSeeded();
+  await Promise.allSettled([listProjects(), getSiteConfig()]);
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Brinotech React + Express server listening on http://0.0.0.0:${PORT}`);

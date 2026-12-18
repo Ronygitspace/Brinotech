@@ -33,13 +33,26 @@ function classifyProject(project: Project): FilterKey {
 }
 
 export function PortfolioPage() {
-  const { banners, projects, openEstimateModal } = useSite();
+  const { banners, projects, openEstimateModal, currentPath } = useSite();
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
 
+  const queryTerm = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return new URLSearchParams(window.location.search).get('q')?.trim().toLowerCase() || '';
+    } catch {
+      return '';
+    }
+  }, [currentPath]);
+
   const filteredProjects = useMemo(() => {
-    if (activeFilter === 'all') return projects;
-    return projects.filter((p) => classifyProject(p) === activeFilter);
-  }, [projects, activeFilter]);
+    const byCategory = activeFilter === 'all' ? projects : projects.filter((p) => classifyProject(p) === activeFilter);
+    if (!queryTerm) return byCategory;
+    return byCategory.filter((p) => {
+      const haystack = `${p.name} ${p.type || ''} ${p.client_country || ''} ${p.summary || ''} ${p.technologies_used || ''}`.toLowerCase();
+      return haystack.includes(queryTerm);
+    });
+  }, [projects, activeFilter, queryTerm]);
 
   return (
     <div>

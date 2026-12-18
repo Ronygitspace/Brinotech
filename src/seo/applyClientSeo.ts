@@ -26,6 +26,17 @@ function upsertLink(rel: string, href: string, extra?: Record<string, string>): 
   el.setAttribute('href', href);
 }
 
+function upsertHreflang(hreflang: string, href: string): void {
+  let el = document.head.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${hreflang}"]`);
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'alternate');
+    el.setAttribute('hreflang', hreflang);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
 export function applyClientSeo(seo: SeoPayload): void {
   if (typeof document === 'undefined') return;
 
@@ -36,6 +47,8 @@ export function applyClientSeo(seo: SeoPayload): void {
   upsertMeta('name', 'author', 'Brinotech');
 
   upsertLink('canonical', seo.canonicalUrl);
+  upsertHreflang('en', seo.canonicalUrl);
+  upsertHreflang('x-default', seo.canonicalUrl);
   upsertLink('alternate', seo.llmsUrl, {
     type: 'text/plain',
     title: 'Brinotech AI Context (llms.txt)',
@@ -48,11 +61,20 @@ export function applyClientSeo(seo: SeoPayload): void {
   upsertMeta('property', 'og:description', seo.ogDescription);
   upsertMeta('property', 'og:url', seo.canonicalUrl);
   upsertMeta('property', 'og:image', seo.ogImage);
+  upsertMeta('property', 'og:image:alt', seo.ogImageAlt);
+  upsertMeta('property', 'og:image:width', '1200');
+  upsertMeta('property', 'og:image:height', '630');
 
   upsertMeta('name', 'twitter:card', seo.twitterCard);
+  try {
+    upsertMeta('name', 'twitter:domain', new URL(seo.canonicalUrl).hostname);
+  } catch {
+    // ignore invalid url
+  }
   upsertMeta('name', 'twitter:title', seo.ogTitle);
   upsertMeta('name', 'twitter:description', seo.ogDescription);
   upsertMeta('name', 'twitter:image', seo.ogImage);
+  upsertMeta('name', 'twitter:image:alt', seo.ogImageAlt);
 
   let ldScript = document.getElementById('brino-jsonld') as HTMLScriptElement | null;
   if (!ldScript) {

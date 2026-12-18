@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { buildWhatsAppUrl } from '../types';
 import { ActionButton } from '../components/ui/ActionButton';
 import { PageBanner, Reveal } from '../components/ui/MotionPrimitives';
 
@@ -15,7 +16,7 @@ const TOPICS = [
 ];
 
 export function ContactPage() {
-  const { banners, siteSettings } = useSite();
+  const { banners, siteSettings, submitInquiryWithOfflineSupport } = useSite();
   const [topic, setTopic] = useState(TOPICS[0]);
   const [subject, setSubject] = useState('');
   const [name, setName] = useState('');
@@ -26,6 +27,7 @@ export function ContactPage() {
 
   const safePhone = siteSettings.phone || '+880 1787-706302';
   const safeTel = safePhone.replace(/[^+\d]/g, '');
+  const whatsappHref = buildWhatsAppUrl(safePhone);
   const safeEmail = siteSettings.email || 'info@brinotech.net';
   const safeAddress = siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh';
 
@@ -39,22 +41,14 @@ export function ContactPage() {
     setSubmitting(true);
     setStatus(null);
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic,
-          subject: subject.trim(),
-          name: name.trim(),
-          email: email.trim(),
-          message: message.trim(),
-        }),
+      const result = await submitInquiryWithOfflineSupport({
+        topic,
+        subject: subject.trim(),
+        name: name.trim(),
+        email: email.trim(),
+        message: message.trim(),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not send message.');
-      }
-      setStatus({ type: 'success', text: data.message || 'Your message was sent successfully.' });
+      setStatus({ type: 'success', text: result.message });
       setSubject('');
       setName('');
       setEmail('');
@@ -212,6 +206,22 @@ export function ContactPage() {
                     className="text-lg font-bold text-slate-900 hover:text-[#d97706] transition-colors tabular-nums"
                   >
                     {safePhone}
+                  </a>
+                </div>
+
+                <div className="pt-5 border-t border-slate-200">
+                  <h5 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-2">
+                    <MessageCircle className="w-4 h-4 text-[#16a34a]" aria-hidden="true" />
+                    WhatsApp Instant Chat
+                  </h5>
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white px-4 py-2.5 text-sm font-bold transition-colors shadow-sm"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Message Us on WhatsApp</span>
                   </a>
                 </div>
 

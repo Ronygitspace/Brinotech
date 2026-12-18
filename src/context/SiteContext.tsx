@@ -1,11 +1,24 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { BannersMap, BootstrapData, Project, SiteSettings } from '../types';
 import { normalizePathname } from '../types';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 declare global {
   interface Window {
     __BRINO_BOOTSTRAP__?: BootstrapData;
   }
+}
+
+const OFFLINE_BOOTSTRAP_KEY = 'brino_offline_bootstrap_v1';
+const OFFLINE_OUTBOX_KEY = 'brino_offline_outbox_v1';
+
+export interface OutboxInquiryPayload {
+  topic: string;
+  subject: string;
+  name: string;
+  email: string;
+  message: string;
+  queuedAt?: string;
 }
 
 const FALLBACK_SETTINGS: SiteSettings = {
@@ -27,6 +40,64 @@ const FALLBACK_BANNERS: BannersMap = {
   legal: '/src/assets/images/banner_contact_office_1796941755247.jpg',
 };
 
+function readCachedBootstrap(): BootstrapData | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_BOOTSTRAP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BootstrapData>;
+    if (Array.isArray(parsed.projects)) {
+      return {
+        projects: parsed.projects,
+        banners: { ...FALLBACK_BANNERS, ...(parsed.banners || {}) },
+        siteSettings: { ...FALLBACK_SETTINGS, ...(parsed.siteSettings || {}) },
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedBootstrap(data: BootstrapData): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(OFFLINE_BOOTSTRAP_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readOutbox(): OutboxInquiryPayload[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_OUTBOX_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOutbox(items: OutboxInquiryPayload[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (items.length === 0) {
+      window.localStorage.removeItem(OFFLINE_OUTBOX_KEY);
+    } else {
+      window.localStorage.setItem(OFFLINE_OUTBOX_KEY, JSON.stringify(items));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+interface SubmitInquiryResult {
+  queuedOffline: boolean;
+  message: string;
+}
+
 interface SiteContextValue {
   projects: Project[];
   banners: BannersMap;
@@ -42,16 +113,24 @@ interface SiteContextValue {
   estimatePreset: string;
   openEstimateModal: (presetTrack?: string) => void;
   closeEstimateModal: () => void;
+  isOnline: boolean;
+  pendingOfflineCount: number;
+  syncingOffline: boolean;
+  submitInquiryWithOfflineSupport: (payload: OutboxInquiryPayload) => Promise<SubmitInquiryResult>;
 }
 
 const SiteContext = createContext<SiteContextValue | null>(null);
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const initial = typeof window !== 'undefined' ? window.__BRINO_BOOTSTRAP__ : undefined;
+  const cachedFallback = !initial ? readCachedBootstrap() : null;
+  const isOnline = useOnlineStatus();
 
-  const [projects, setProjects] = useState<Project[]>(initial?.projects || []);
-  const [banners, setBanners] = useState<BannersMap>(initial?.banners || FALLBACK_BANNERS);
-  const [siteSettings, setSiteSettings] = useState<SiteSettings>(initial?.siteSettings || FALLBACK_SETTINGS);
+  const [projects, setProjects] = useState<Project[]>(initial?.projects || cachedFallback?.projects || []);
+  const [banners, setBanners] = useState<BannersMap>(initial?.banners || cachedFallback?.banners || FALLBACK_BANNERS);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(
+    initial?.siteSettings || cachedFallback?.siteSettings || FALLBACK_SETTINGS
+  );
 
   const [currentPath, setCurrentPath] = useState<string>(() =>
     typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/'
@@ -62,6 +141,16 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   const [estimateOpen, setEstimateOpen] = useState(false);
   const [estimatePreset, setEstimatePreset] = useState('Web Engineering');
+  const [pendingOfflineCount, setPendingOfflineCount] = useState<number>(() => readOutbox().length);
+  const [syncingOffline, setSyncingOffline] = useState(false);
+  const flushingRef = useRef(false);
+
+  // Keep offline localStorage snapshot continuously synced with latest live data
+  useEffect(() => {
+    if (projects.length > 0 || initial) {
+      writeCachedBootstrap({ projects, banners, siteSettings });
+    }
+  }, [projects, banners, siteSettings, initial]);
 
   const refreshBootstrap = useCallback(async () => {
     try {
@@ -72,7 +161,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       if (data.banners) setBanners(data.banners);
       if (data.siteSettings) setSiteSettings(data.siteSettings);
     } catch {
-      // keep existing state on transient error
+      // keep existing/offline state on transient error
     }
   }, []);
 
@@ -81,6 +170,96 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       refreshBootstrap();
     }
   }, [initial, refreshBootstrap]);
+
+  // Flush any offline-queued inquiries as soon as connection restores
+  const flushOfflineOutbox = useCallback(async () => {
+    if (flushingRef.current || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    const queue = readOutbox();
+    if (queue.length === 0) {
+      setPendingOfflineCount(0);
+      return;
+    }
+
+    flushingRef.current = true;
+    setSyncingOffline(true);
+    const remaining: OutboxInquiryPayload[] = [];
+
+    for (let i = 0; i < queue.length; i += 1) {
+      const item = queue[i];
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: item.topic,
+            subject: item.subject,
+            name: item.name,
+            email: item.email,
+            message: item.message,
+          }),
+        });
+        if (!res.ok) {
+          remaining.push(item);
+        }
+      } catch {
+        remaining.push(...queue.slice(i));
+        break;
+      }
+    }
+
+    writeOutbox(remaining);
+    setPendingOfflineCount(remaining.length);
+    setSyncingOffline(false);
+    flushingRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    if (isOnline) {
+      flushOfflineOutbox();
+    }
+  }, [isOnline, flushOfflineOutbox]);
+
+  const submitInquiryWithOfflineSupport = useCallback(
+    async (payload: OutboxInquiryPayload): Promise<SubmitInquiryResult> => {
+      const queueLocally = (): SubmitInquiryResult => {
+        const next = [...readOutbox(), { ...payload, queuedAt: new Date().toISOString() }];
+        writeOutbox(next);
+        setPendingOfflineCount(next.length);
+        return {
+          queuedOffline: true,
+          message:
+            'You appear offline. Your inquiry has been saved locally and will automatically submit as soon as you reconnect.',
+        };
+      };
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return queueLocally();
+      }
+
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+        if (!res.ok) {
+          throw new Error(data.error || 'Could not send message.');
+        }
+        return {
+          queuedOffline: false,
+          message: data.message || 'Your message was sent successfully.',
+        };
+      } catch (err) {
+        // Queue network failures when connection drops mid-request
+        if (err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+          return queueLocally();
+        }
+        throw err;
+      }
+    },
+    []
+  );
 
   // Speculatively pre-decode priority banners & top 3 featured project thumbnails, defer rest until idle
   useEffect(() => {
@@ -209,6 +388,10 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         estimatePreset,
         openEstimateModal,
         closeEstimateModal,
+        isOnline,
+        pendingOfflineCount,
+        syncingOffline,
+        submitInquiryWithOfflineSupport,
       }}
     >
       {children}

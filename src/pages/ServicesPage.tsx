@@ -14,7 +14,7 @@ import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
 import { PageBanner, Reveal, SmartImage } from '../components/ui/MotionPrimitives';
 import { DeliveryProcessAnimated } from '../components/DeliveryProcessAnimated';
-import { SERVICE_FAQS } from '../seo/seoConfig';
+import { GLOBAL_HUBS, SERVICE_FAQS } from '../seo/seoConfig';
 
 const SERVICES_LIST = [
   {
@@ -213,6 +213,32 @@ export function ServicesPage() {
               </div>
             </div>
           </Reveal>
+
+          {/* Global Enterprise Delivery Hubs */}
+          <div className="mb-12 sm:mb-16 pt-4 sm:pt-6 border-t border-slate-100">
+            <Reveal className="max-w-2xl mb-7 sm:mb-8">
+              <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#d97706] mb-1.5">
+                Worldwide Delivery
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+                Global Engineering Coverage &amp; Timezone Overlap
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 mb-0">
+                Serving enterprise teams across North America, Europe, the Middle East, and APAC with mutual NDA protection and 100% IP transfer.
+              </p>
+            </Reveal>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              {GLOBAL_HUBS.map((hub, idx) => (
+                <Reveal key={hub.region} delay={idx * 0.04}>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 h-full">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 mb-1">{hub.region}</h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-0">{hub.focus}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
 
           {/* Commercial & Technical FAQ (Synced 1:1 with FAQPage Schema) */}
           <div className="pt-4 sm:pt-6 border-t border-slate-100">

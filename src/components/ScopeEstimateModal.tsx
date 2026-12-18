@@ -116,7 +116,7 @@ const SCOPE_MATRIX: Record<
 const TRACKS = Object.keys(SCOPE_MATRIX);
 
 export function ScopeEstimateModal() {
-  const { estimateOpen, estimatePreset, closeEstimateModal, siteSettings } = useSite();
+  const { estimateOpen, estimatePreset, closeEstimateModal, siteSettings, submitInquiryWithOfflineSupport } = useSite();
   const [track, setTrack] = useState('Web Engineering');
   const [scale, setScale] = useState<ScaleKey>('mvp');
   const [pace, setPace] = useState<PaceKey>('standard');
@@ -166,21 +166,18 @@ export function ScopeEstimateModal() {
       }: ${track} (${scale.toUpperCase()}, ${pace}, ${activeData.budget})`;
       const fullMessage = (company.trim() ? `Company / Phone: ${company.trim()}\n\n` : '') + message.trim();
 
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: track,
-          subject: subjectLine,
-          name: name.trim(),
-          email: email.trim(),
-          message: fullMessage,
-        }),
+      const result = await submitInquiryWithOfflineSupport({
+        topic: track,
+        subject: subjectLine,
+        name: name.trim(),
+        email: email.trim(),
+        message: fullMessage,
       });
-      if (!res.ok) throw new Error('Request failed');
       setStatus({
         type: 'success',
-        text: 'Brief received! Our senior architect team will reply within 1 business day.',
+        text: result.queuedOffline
+          ? result.message
+          : 'Brief received! Our senior architect team will reply within 1 business day.',
       });
       setName('');
       setEmail('');

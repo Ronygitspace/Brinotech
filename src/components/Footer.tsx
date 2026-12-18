@@ -1,12 +1,15 @@
 import React from 'react';
-import { Facebook, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
+import { Facebook, Linkedin, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { buildWhatsAppUrl } from '../types';
 import { ActionButton } from './ui/ActionButton';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export function Footer() {
   const { siteSettings, navigate, openEstimateModal } = useSite();
   const safePhone = siteSettings.phone || '+880 1787-706302';
   const safeTel = safePhone.replace(/[^+\d]/g, '');
+  const whatsappHref = buildWhatsAppUrl(safePhone);
   const safeEmail = siteSettings.email || 'info@brinotech.net';
   const safeAddress = siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh';
   const safeHours = siteSettings.hours || 'Mon–Fri · 48h Scoping SLA for All New Inquiries';
@@ -108,6 +111,16 @@ export function Footer() {
               >
                 <Linkedin className="w-4 h-4" />
               </a>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Message Brinotech on WhatsApp"
+                className="w-11 h-11 rounded-lg bg-white/5 border border-white/10 inline-flex items-center justify-center text-slate-200 hover:bg-[#16a34a] hover:text-white hover:border-[#16a34a] transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+              </a>
+              <PWAInstallButton variant="dark" />
             </div>
           </div>
 
@@ -145,6 +158,17 @@ export function Footer() {
                 >
                   <Phone className="w-4 h-4 text-[#fbac3b] shrink-0" aria-hidden="true" />
                   <span className="tabular-nums">{safePhone}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-3 text-white font-semibold hover:text-[#4ade80] transition-colors py-0.5"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#4ade80] shrink-0" aria-hidden="true" />
+                  <span>WhatsApp 1-Click Chat</span>
                 </a>
               </li>
               <li>

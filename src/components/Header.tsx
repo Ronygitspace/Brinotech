@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Menu, X } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from './ui/ActionButton';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const NAV_LINKS = [
   { label: 'Home', path: '/' },
@@ -166,7 +167,7 @@ export function Header() {
               >
                 Careers
               </a>
-              <div className="sm:hidden pt-3 mt-1.5 border-t border-white/10">
+              <div className="sm:hidden pt-3 mt-1.5 border-t border-white/10 flex flex-col gap-2">
                 <ActionButton
                   variant="primary"
                   size="md"
@@ -179,6 +180,7 @@ export function Header() {
                 >
                   Get an Estimate
                 </ActionButton>
+                <PWAInstallButton variant="dark" />
               </div>
             </div>
           </motion.div>

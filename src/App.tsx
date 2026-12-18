@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import Lenis from 'lenis';
 import { SiteProvider, useSite } from './context/SiteContext';
@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ScopeEstimateModal } from './components/ScopeEstimateModal';
 import { FloatingEstimateControls } from './components/FloatingEstimateControls';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ScrollProgressBar } from './components/ui/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
 import { ServicesPage } from './pages/ServicesPage';
@@ -15,9 +16,10 @@ import { AboutPage } from './pages/AboutPage';
 import { CareersPage } from './pages/CareersPage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPage, TermsPage } from './pages/LegalPages';
-import { AdminPage } from './pages/AdminPage';
 import { getRouteSeo } from './seo/seoConfig';
 import { applyClientSeo } from './seo/applyClientSeo';
+
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 
 function AppRoutes() {
   const { currentPath, estimateOpen, projects, siteSettings, banners } = useSite();
@@ -87,7 +89,11 @@ function AppRoutes() {
   } else if (currentPath === '/terms-and-conditions') {
     content = <TermsPage />;
   } else if (currentPath === '/admin') {
-    content = <AdminPage />;
+    content = (
+      <Suspense fallback={<div className="min-h-[65vh] bg-white" />}>
+        <AdminPage />
+      </Suspense>
+    );
   } else {
     content = <HomePage />;
   }
@@ -100,6 +106,7 @@ function AppRoutes() {
         <div key={currentPath}>{content}</div>
       </main>
       <Footer />
+      <OfflineIndicator />
       <FloatingEstimateControls />
       <ScopeEstimateModal />
     </div>

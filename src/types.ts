@@ -64,3 +64,12 @@ export function normalizePathname(pathStr: string): string {
   if (pathStr === '/') return '/';
   return pathStr.replace(/\/+$/, '') || '/';
 }
+
+export function buildWhatsAppUrl(
+  phone?: string | null,
+  message = 'Hi Brinotech, I would like to discuss a software, mobile app, or AI project.'
+): string {
+  const digits = String(phone || '+880 1787-706302').replace(/[^\d]/g, '') || '8801787706302';
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+

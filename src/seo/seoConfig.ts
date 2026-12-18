@@ -15,75 +15,140 @@ export interface SeoPayload {
   ogTitle: string;
   ogDescription: string;
   ogImage: string;
+  ogImageAlt: string;
   ogSiteName: string;
   twitterCard: 'summary_large_image';
   llmsUrl: string;
   jsonLd: Record<string, unknown>;
 }
 
+const TARGET_COUNTRIES: Array<{ name: string; code: string }> = [
+  { name: 'United States', code: 'US' },
+  { name: 'United Kingdom', code: 'GB' },
+  { name: 'Germany', code: 'DE' },
+  { name: 'Switzerland', code: 'CH' },
+  { name: 'Netherlands', code: 'NL' },
+  { name: 'United Arab Emirates', code: 'AE' },
+  { name: 'Saudi Arabia', code: 'SA' },
+  { name: 'Singapore', code: 'SG' },
+  { name: 'Canada', code: 'CA' },
+  { name: 'Australia', code: 'AU' },
+  { name: 'Bangladesh', code: 'BD' },
+];
+
+export const GLOBAL_HUBS = [
+  { region: 'North America (USA & Canada)', focus: 'Enterprise SaaS, FinTech & HIPAA-Ready AI Platforms' },
+  { region: 'UK & Europe (DE · CH · NL)', focus: 'GDPR-Compliant Private RAG, Voice AI & Headless Commerce' },
+  { region: 'Middle East (UAE & Saudi Arabia)', focus: 'Bilingual AI Voice Agents, Gov/Enterprise Digital Systems' },
+  { region: 'APAC & Global (Singapore · AU)', focus: 'High-Throughput Cloud Software & Native Mobile Apps' },
+];
+
 export const SERVICE_FAQS: FaqItem[] = [
   {
-    question: 'What AI and LLM development services does Brinotech provide?',
+    question: 'What enterprise AI voice agent and chatbot services does Brinotech build?',
     answer:
-      'Brinotech engineers production AI Voice Agents over SIP and Twilio, omnichannel customer support and sales chatbots (Web, WhatsApp, Slack), tool-calling workflow automations connected to CRMs and ERPs, and self-hosted Private LLM & Retrieval-Augmented Generation (RAG) systems.',
+      'Brinotech builds production inbound and outbound AI Voice Agents over SIP and Twilio with sub-500ms conversational latency, plus omnichannel support and sales chatbots across Web, WhatsApp, and Slack—deeply integrated with your CRM, booking calendars, order management, and live human warm transfers.',
   },
   {
-    question: 'Can Brinotech deploy Private LLM and RAG systems inside our own cloud VPC with zero external data sharing?',
+    question: 'Can Brinotech deploy Private LLM and Enterprise RAG inside our own cloud VPC?',
     answer:
-      'Yes. Brinotech deploys air-gapped and isolated Private VPC RAG pipelines using open-weight enterprise models (such as Llama 3 via vLLM) and vector databases like Qdrant. Company PDFs, contracts, and SQL records stay inside your infrastructure with paragraph-level source citations, RBAC permissions, and zero third-party model retention.',
+      'Yes. Brinotech deploys air-gapped and isolated Private VPC Retrieval-Augmented Generation (RAG) pipelines using open-weight models (such as Llama 3 via vLLM) and Qdrant vector search. Sensitive contracts, SOPs, healthcare records, and SQL data stay strictly inside your infrastructure with inline citations, RBAC access controls, and zero third-party model retention.',
   },
   {
-    question: 'What custom software, web, and mobile app technologies does Brinotech specialize in?',
+    question: 'What custom software, web SaaS, and mobile app stacks does Brinotech specialize in?',
     answer:
-      'Since 2016, Brinotech teams ship production systems using TypeScript, Python, Go, Rust, React, Next.js, FastAPI, Django, Node.js, PostgreSQL, Redis, Kafka, Flutter, Swift (iOS), and Kotlin (Android) across multi-tenant SaaS platforms, fintech ledgers, headless e-commerce, and enterprise mobile apps.',
+      'Since 2016, Brinotech teams deliver production software using TypeScript, React, Next.js, Python, FastAPI, Django, Go, Rust, Node.js, PostgreSQL, Redis, Kafka, Flutter, Swift (native iOS), and Kotlin (native Android) for multi-tenant SaaS, fintech ledgers, headless commerce, and enterprise mobile apps.',
+  },
+  {
+    question: 'Which countries and enterprise timezones does Brinotech serve?',
+    answer:
+      'Headquartered in Dhaka with global delivery since 2016, Brinotech serves high-growth startups and enterprises across the United States, United Kingdom, Germany, Switzerland, Netherlands, UAE (Dubai & Abu Dhabi), Saudi Arabia, Singapore, Canada, and Australia—with dedicated sprint overlap and SLA-backed communication.',
+  },
+  {
+    question: 'Do you offer both fixed-scope builds and dedicated software engineering teams?',
+    answer:
+      'Yes. Clients choose either fixed-scope turnkey engineering (ideal for defined MVPs, AI voice agents, RAG deployments, or mobile app launches) or dedicated engineering pods with senior backend, frontend, mobile, AI, and QA engineers embedded into your daily Slack/Jira sprint cadence.',
+  },
+  {
+    question: 'Can Brinotech modernize legacy software or integrate with ERP, SAP, Stripe, and Twilio?',
+    answer:
+      'Yes. Our architects routinely modernize legacy monoliths into clean APIs and microservices while integrating SAP, Salesforce, HubSpot, Stripe, multi-currency payment gateways, FHIR healthcare systems, and custom SIP telephony trunks.',
   },
   {
     question: 'Do clients receive 100% source code and intellectual property (IP) ownership?',
     answer:
-      'Yes. Every Brinotech engagement includes 100% source code, cloud infrastructure-as-code, architecture documentation, and model pipeline ownership transferred to the client, backed by mutual NDA and commercial SLA support.',
+      'Yes. Every Brinotech engagement transfers 100% source code, cloud Terraform/IaC templates, system documentation, and custom AI pipeline ownership directly to the client, protected upfront by mutual NDA and commercial SLA.',
   },
   {
-    question: 'How fast can Brinotech scope a new software, mobile app, or AI project?',
+    question: 'How fast can Brinotech scope a custom software, mobile app, or AI project?',
     answer:
-      'Senior Brinotech architects deliver an initial architecture review and project scope within 48 hours, and offer a complimentary 5-Day Technical Blueprint outlining system design, milestone sprints, and fixed-scope or dedicated team pricing.',
+      'Senior Brinotech architects deliver an initial architecture review and budget range within 48 hours, and provide a complimentary 5-Day Technical Blueprint outlining system architecture, milestone sprints, and fixed-scope or dedicated team pricing.',
   },
 ];
 
 const CORE_SERVICES_CATALOG = [
   {
     name: 'Custom Software Development',
-    serviceType: 'Enterprise & Custom Software Engineering',
+    serviceType: 'Enterprise & Bespoke Software Engineering',
     urlPath: '/services',
     description:
-      'Bespoke internal operations platforms, legacy system modernization, ERP/SAP integrations, multi-currency financial ledgers, and high-reliability backend software.',
+      'Custom enterprise software platforms, legacy system modernization, ERP/SAP & CRM integrations, multi-currency financial ledgers, and SOC2/GDPR-aligned backend architecture.',
   },
   {
-    name: 'Advanced Web Engineering',
+    name: 'Advanced Web & Multi-Tenant SaaS Engineering',
     serviceType: 'SaaS & Headless Web Platform Engineering',
     urlPath: '/services',
     description:
-      'Multi-tenant SaaS applications, custom headless commerce storefronts, real-time WebSocket client portals, and distributed cloud architectures.',
+      'Multi-tenant B2B SaaS products, bespoke headless e-commerce storefronts, real-time WebSocket client portals, and scalable cloud microservices on AWS/GCP.',
   },
   {
-    name: 'AI Agent Development',
-    serviceType: 'AI Voice & Omnichannel Chatbot Engineering',
+    name: 'AI Agent Development (Voice & Omnichannel Chatbots)',
+    serviceType: 'Enterprise Conversational Voice AI & Chatbot Engineering',
     urlPath: '/services#ai-agents',
     description:
-      'Low-latency multilingual inbound and outbound AI voice agents over SIP/Twilio and omnichannel chatbots with CRM tool-calling and live human handoff.',
+      'Sub-500ms multilingual inbound and outbound AI voice agents over SIP/Twilio plus Web and WhatsApp sales/support chatbots with CRM tool-calling and live agent handoff.',
   },
   {
-    name: 'Mobile App Development',
-    serviceType: 'Native iOS, Android & Flutter App Engineering',
+    name: 'Mobile App Development (iOS, Android & Flutter)',
+    serviceType: 'Native iOS, Android & Cross-Platform App Development',
     urlPath: '/services',
     description:
-      'Native iOS (Swift), Android (Kotlin), and cross-platform Flutter mobile applications for consumer commerce, field operations, and healthcare.',
+      'Native iOS (Swift), Android (Kotlin), and Flutter cross-platform mobile apps for consumer commerce, fintech wallets, telehealth, and offline-first field operations.',
   },
   {
-    name: 'Private LLM & RAG Systems',
-    serviceType: 'Private Large Language Model & Enterprise RAG',
+    name: 'Private LLM & Enterprise RAG Systems',
+    serviceType: 'Private Large Language Model & Vector Search Architecture',
     urlPath: '/services#private-rag',
     description:
-      'Self-hosted Private LLM and hybrid semantic + keyword Retrieval-Augmented Generation (RAG) over corporate documents inside your private VPC or on-premise servers.',
+      'Self-hosted air-gapped Private LLM and hybrid semantic + BM25 Retrieval-Augmented Generation (RAG) over corporate documents inside your private VPC or on-premise servers.',
+  },
+  {
+    name: 'Dedicated Software & AI Engineering Teams',
+    serviceType: 'Managed Engineering Pods & Staff Augmentation',
+    urlPath: '/services',
+    description:
+      'Dedicated full-stack, mobile, AI/ML, and automated QA engineers integrated directly into US, UK, EU, UAE, and APAC product roadmaps with 100% IP ownership.',
+  },
+];
+
+const HOME_CLIENT_REVIEWS = [
+  {
+    name: 'Anis Majumdar',
+    jobTitle: 'Project Manager, BUET',
+    reviewBody:
+      'Working with Brinotech was a smooth and dependable experience. Their professionalism, adherence to milestones, and ability to translate requirements into production code make them a standout engineering partner.',
+  },
+  {
+    name: 'Md. Yeasin',
+    jobTitle: 'Managing Director, Inside Shop',
+    reviewBody:
+      'Brinotech understood our platform requirements accurately from day one. Their technical depth, UI craft, and commitment to handing over every milestone on schedule exceeded expectations.',
+  },
+  {
+    name: 'Md. Rabiul Islam',
+    jobTitle: 'Fast Trading & Engineering BD',
+    reviewBody:
+      'Partnering with Brinotech to build our industrial business platform was effortless and reliable. Their team delivered a polished, fast website that directly supported our commercial growth.',
   },
 ];
 
@@ -94,55 +159,100 @@ function absUrl(origin: string, rawPath?: string | null, fallback = '/static/ima
   return `${cleanOrigin}${resolved.startsWith('/') ? resolved : `/${resolved}`}`;
 }
 
-function truncateDesc(text: string, maxLen = 158): string {
+function truncateText(text: string, maxLen = 158): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLen) return clean;
   const cut = clean.slice(0, maxLen - 1);
   const lastSpace = cut.lastIndexOf(' ');
-  return `${(lastSpace > 90 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+  return `${(lastSpace > Math.floor(maxLen * 0.55) ? cut.slice(0, lastSpace) : cut).trim()}…`;
 }
 
 function buildOrganizationNode(origin: string, siteSettings: SiteSettings) {
   const sameAs = [siteSettings.facebookUrl, siteSettings.linkedinUrl].filter((u) => /^https?:\/\//i.test(u || ''));
   return {
-    '@type': ['Organization', 'ProfessionalService'],
+    '@type': ['Organization', 'ProfessionalService', 'LocalBusiness'],
     '@id': `${origin}/#organization`,
     name: 'Brinotech',
     legalName: 'Brinotech',
     url: origin,
+    slogan: 'Enterprise Software, Mobile Apps & Private AI Systems Engineered for Real Operations',
+    priceRange: '$$$',
     logo: {
       '@type': 'ImageObject',
       url: absUrl(origin, '/static/images/logo_brinotech.png'),
+      width: 506,
+      height: 493,
     },
     image: absUrl(origin, '/src/assets/images/banner_home_hero_1796941753927.jpg'),
     foundingDate: '2016',
+    foundingLocation: {
+      '@type': 'Place',
+      name: 'Dhaka, Bangladesh',
+    },
     description:
-      'Brinotech is a global software engineering, mobile app development, and applied AI & LLM consultancy delivering custom software, multi-tenant web platforms, AI voice/chat agents, and private VPC RAG systems since 2016.',
+      'Brinotech is a global custom software development, iOS/Android mobile app, and applied AI & Private LLM engineering consultancy delivering enterprise SaaS, AI voice/chat agents, and Private VPC RAG systems across USA, UK, Europe, UAE, Singapore, and worldwide since 2016.',
     email: siteSettings.email || 'info@brinotech.net',
     telephone: siteSettings.phone || '+880 1787-706302',
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'House: 76/A, Road: 11, Banani',
       addressLocality: 'Dhaka',
+      addressRegion: 'Dhaka',
       postalCode: '1213',
       addressCountry: 'BD',
     },
-    areaServed: ['Worldwide', 'Europe', 'North America', 'Asia'],
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: 23.7937,
+      longitude: 90.4066,
+    },
+    hasMap: `https://maps.google.com/?q=${encodeURIComponent(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')}`,
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        opens: '09:00',
+        closes: '18:00',
+      },
+    ],
+    areaServed: [
+      { '@type': 'Place', name: 'Worldwide' },
+      ...TARGET_COUNTRIES.map((c) => ({
+        '@type': 'Country',
+        name: c.name,
+      })),
+    ],
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'sales',
+        telephone: siteSettings.phone || '+880 1787-706302',
+        email: siteSettings.email || 'info@brinotech.net',
+        url: `${origin}/contact`,
+        areaServed: 'Worldwide',
+        availableLanguage: ['English', 'Bengali'],
+      },
+    ],
     knowsAbout: [
-      'Artificial Intelligence',
-      'Large Language Models (LLM)',
-      'Private LLM & Enterprise RAG',
-      'AI Voice Agents (SIP & Twilio)',
-      'Custom Software Development',
-      'Enterprise Web Engineering',
-      'Multi-Tenant SaaS Architecture',
-      'Mobile App Development (iOS, Android, Flutter)',
+      'Custom Software Development Company',
+      'Enterprise Software Engineering Partner',
+      'Multi-Tenant SaaS Application Development',
+      'Legacy System Modernization & ERP Integration',
+      'AI Agent Development (SIP, Twilio, Multilingual Voice AI)',
+      'Enterprise Conversational Voice & WhatsApp Chatbots',
+      'Private LLM Deployment & Air-Gapped VPC Hosting',
+      'Enterprise Retrieval-Augmented Generation (RAG) & Qdrant Vector Search',
+      'Native iOS (Swift), Android (Kotlin) & Flutter Mobile App Development',
+      'AI-Native Mobile Applications & Headless eCommerce',
+      'FinTech Multi-Currency Settlement & Banking Ledgers',
+      'Healthcare Telehealth & GDPR / HIPAA-Ready Software Architecture',
+      'Progressive Web Apps (PWA) & Offline-First Sync Systems',
       'Python, TypeScript, Go, Rust, React, Next.js, FastAPI, Django',
     ],
     sameAs,
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
-      name: 'Brinotech Engineering & AI Services',
+      name: 'Brinotech Global Software, Mobile & Enterprise AI Services',
       itemListElement: CORE_SERVICES_CATALOG.map((srv, idx) => ({
         '@type': 'Offer',
         position: idx + 1,
@@ -152,6 +262,11 @@ function buildOrganizationNode(origin: string, siteSettings: SiteSettings) {
           serviceType: srv.serviceType,
           url: `${origin}${srv.urlPath}`,
           description: srv.description,
+          areaServed: 'Worldwide',
+          availableChannel: {
+            '@type': 'ServiceChannel',
+            serviceUrl: `${origin}/contact`,
+          },
           provider: { '@id': `${origin}/#organization` },
         },
       })),
@@ -210,28 +325,49 @@ export function getRouteSeo({
     '@id': `${cleanOrigin}/#website`,
     url: cleanOrigin,
     name: 'Brinotech',
+    inLanguage: 'en',
     publisher: { '@id': `${cleanOrigin}/#organization` },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${cleanOrigin}/portfolio?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
   };
 
-  // Default shared commercial keywords across technology, AI, LLM, software, web & mobile
-  const coreKeywords =
-    'Brinotech, AI development company, Private LLM, Enterprise RAG systems, AI voice agents, AI chatbot development, custom software development, enterprise software engineering, web engineering, SaaS development, mobile app development, iOS Android Flutter agency';
+  // High-intent global commercial keywords benchmarked against leading custom software, AI, and mobile agencies
+  const coreKeywords = [
+    'Brinotech',
+    'enterprise custom software development company',
+    'AI agent development company',
+    'enterprise RAG pipeline development services',
+    'Private LLM deployment for enterprises',
+    'custom AI voice agent development',
+    'SIP Twilio conversational voice AI',
+    'iOS and Android mobile app development company',
+    'Flutter cross-platform app agency',
+    'multi-tenant SaaS development agency',
+    'legacy system modernization services',
+    'headless commerce & fintech ledger engineering',
+    'hire dedicated software engineers',
+    'offshore software development USA UK Europe UAE Singapore',
+  ].join(', ');
 
   if (path === '/services') {
-    const title = 'AI, LLM, Custom Software, Web & Mobile Services | Brinotech';
+    const title = 'Custom Software, Mobile Apps & AI Services | Brinotech';
     const description =
-      'End-to-end engineering by Brinotech: Custom Software, Advanced Web & SaaS, Native Mobile Apps, AI Voice & Chat Agents, and Private VPC LLM & RAG systems.';
+      'Hire dedicated teams or fixed-scope builds for custom SaaS software, Flutter/iOS/Android apps, sub-500ms AI voice agents & Private VPC RAG. Request a scope.';
     const ogImage = absUrl(cleanOrigin, banners.services, '/src/assets/images/banner_services_tech_1796941754858.jpg');
     return {
       title,
       description,
-      keywords: `${coreKeywords}, SIP Twilio AI agents, headless commerce, dedicated engineering teams`,
+      keywords: `${coreKeywords}, air-gapped LLM hosting, Qdrant vector search, custom ERP CRM integration, dedicated engineering pods`,
       canonicalUrl,
       robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       ogType: 'website',
       ogTitle: title,
       ogDescription: description,
       ogImage,
+      ogImageAlt: 'Brinotech custom software, mobile app, and enterprise AI engineering services',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -246,6 +382,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             about: { '@id': `${cleanOrigin}/#organization` },
           },
@@ -260,20 +397,21 @@ export function getRouteSeo({
   }
 
   if (path === '/portfolio') {
-    const title = 'Software, Mobile App & AI Case Studies | Brinotech Portfolio';
+    const title = 'Enterprise Software, Mobile App & AI Portfolio | Brinotech';
     const description =
-      'Inspect 200+ delivered systems by Brinotech: native mobile commerce apps, bespoke web platforms, fintech settlement ledgers, AI voice agents, and Private RAG.';
+      'Explore 201+ production builds across US, Europe, UAE & Asia: custom fintech ledgers, headless eCommerce apps, AI voicebots & Private RAG systems. View work.';
     const ogImage = absUrl(cleanOrigin, banners.portfolio, '/src/assets/images/banner_portfolio_work_1796941753889.jpg');
     return {
       title,
       description,
-      keywords: `${coreKeywords}, software portfolio, AI case studies, mobile app case studies`,
+      keywords: `${coreKeywords}, software engineering case studies, enterprise AI portfolio, fintech & mobile app showcase`,
       canonicalUrl,
       robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       ogType: 'website',
       ogTitle: title,
       ogDescription: description,
       ogImage,
+      ogImageAlt: 'Brinotech portfolio of enterprise software, mobile apps, and AI systems',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -288,6 +426,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             mainEntity: {
               '@type': 'ItemList',
@@ -313,11 +452,26 @@ export function getRouteSeo({
     const idNum = Number(path.split('/')[2]);
     const project = projects.find((p) => p.id === idNum);
     if (project) {
-      const title = `${project.name} — ${project.type || 'Case Study'} | Brinotech`;
-      const description = truncateDesc(
-        project.summary || `${project.name} engineered by Brinotech using ${project.technologies_used || 'modern web, mobile & AI stack'}.`
+      const title = truncateText(`${project.name} — ${project.type || 'Case Study'} | Brinotech`, 66);
+      const description = truncateText(
+        `${project.summary || `${project.name} engineered by Brinotech`} (${project.client_country || 'Global'} · ${project.technologies_used || 'Full-Stack & Cloud'}).`,
+        158
       );
       const ogImage = absUrl(cleanOrigin, project.project_thumbnail, '/static/images/portfolio/1.jpg');
+      const screenshotUrls = [
+        project.project_screenshot_1,
+        project.project_screenshot_2,
+        project.project_screenshot_3,
+        project.project_screenshot_4,
+        project.project_screenshot_5,
+        project.project_screenshot_6,
+        project.project_screenshot_7,
+        project.project_screenshot_8,
+        project.project_screenshot_9,
+      ]
+        .filter((s): s is string => Boolean(s && s.trim()))
+        .map((s) => absUrl(cleanOrigin, s));
+
       const softwareNode: Record<string, unknown> = {
         '@type': 'SoftwareApplication',
         '@id': `${canonicalUrl}#case-study`,
@@ -326,6 +480,7 @@ export function getRouteSeo({
         operatingSystem: 'Web, Cloud, iOS, Android',
         description: project.summary,
         image: ogImage,
+        screenshot: screenshotUrls.length > 0 ? screenshotUrls : undefined,
         url: canonicalUrl,
         keywords: project.technologies_used || undefined,
         datePublished: project.year ? `${project.year}-01-01` : undefined,
@@ -346,13 +501,14 @@ export function getRouteSeo({
       return {
         title,
         description,
-        keywords: `${project.name}, ${project.type || ''}, ${project.technologies_used || ''}, Brinotech case study`,
+        keywords: `${project.name}, ${project.type || ''}, ${project.client_country || 'Global'}, ${project.technologies_used || ''}, Brinotech case study`,
         canonicalUrl,
         robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
         ogType: 'article',
         ogTitle: title,
         ogDescription: description,
         ogImage,
+        ogImageAlt: `${project.name} — ${project.type || 'Software Case Study'} by Brinotech`,
         ogSiteName: 'Brinotech',
         twitterCard: 'summary_large_image',
         llmsUrl,
@@ -374,20 +530,21 @@ export function getRouteSeo({
   }
 
   if (path === '/about') {
-    const title = 'About Brinotech — Software, Mobile & AI Studio Since 2016';
+    const title = 'About Brinotech — Global Software & AI Partner Since 2016';
     const description =
-      'Meet Brinotech: 201+ projects delivered and 9+ years engineering dependable custom software, mobile apps, cloud SaaS, and private AI platforms globally.';
+      'Trusted since 2016 with 201+ delivered systems and 12M+ end users across North America, Europe, UAE & APAC. 100% IP ownership & NDA-backed engineering.';
     const ogImage = absUrl(cleanOrigin, banners.about, '/src/assets/images/banner_about_studio_1796941754871.jpg');
     return {
       title,
       description,
-      keywords: `${coreKeywords}, about Brinotech, Dhaka software company, global engineering partner`,
+      keywords: `${coreKeywords}, about Brinotech, global software engineering company, Dhaka enterprise tech studio`,
       canonicalUrl,
       robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       ogType: 'website',
       ogTitle: title,
       ogDescription: description,
       ogImage,
+      ogImageAlt: 'Brinotech engineering studio and global software delivery team',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -402,6 +559,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            inLanguage: 'en',
             mainEntity: { '@id': `${cleanOrigin}/#organization` },
           },
           buildBreadcrumbNode(cleanOrigin, [
@@ -414,20 +572,21 @@ export function getRouteSeo({
   }
 
   if (path === '/careers') {
-    const title = 'Careers at Brinotech — Web, Mobile & Applied AI Engineering';
+    const title = 'Engineering Careers — Web, Mobile & AI Roles | Brinotech';
     const description =
-      'Join Brinotech senior engineers building TypeScript web platforms, Flutter/Swift/Kotlin mobile apps, and Python FastAPI Private LLM & RAG systems.';
+      'Join Brinotech senior engineers building TypeScript SaaS platforms, Flutter/Swift/Kotlin mobile apps, and Python FastAPI Private LLM & RAG systems. Apply today.';
     const ogImage = absUrl(cleanOrigin, banners.careers, '/src/assets/images/banner_careers_team_1796941755927.jpg');
     return {
       title,
       description,
-      keywords: `${coreKeywords}, software engineering jobs Dhaka, AI engineer careers, Flutter developer`,
+      keywords: `${coreKeywords}, software engineer jobs, AI RAG engineer careers, Flutter Swift Kotlin roles`,
       canonicalUrl,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogTitle: title,
       ogDescription: description,
       ogImage,
+      ogImageAlt: 'Engineering careers at Brinotech',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -442,6 +601,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
           },
           buildBreadcrumbNode(cleanOrigin, [
@@ -456,18 +616,19 @@ export function getRouteSeo({
   if (path === '/contact') {
     const title = 'Contact Brinotech — Free 48h Architecture & Scope Estimate';
     const description =
-      'Request a 48-hour architecture review or complimentary 5-Day Technical Blueprint from Brinotech for custom software, web, mobile app, or AI builds.';
+      'Book a 48-hour technical scoping call or WhatsApp our senior architects for custom software, mobile app, or enterprise AI builds under mutual NDA.';
     const ogImage = absUrl(cleanOrigin, banners.contact, '/src/assets/images/banner_contact_office_1796941755247.jpg');
     return {
       title,
       description,
-      keywords: `${coreKeywords}, contact Brinotech, software estimate, hire AI engineers`,
+      keywords: `${coreKeywords}, contact software agency, hire AI voice agent developers, request software estimate`,
       canonicalUrl,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogTitle: title,
       ogDescription: description,
       ogImage,
+      ogImageAlt: 'Contact Brinotech senior software and AI architects',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -482,6 +643,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            inLanguage: 'en',
             mainEntity: { '@id': `${cleanOrigin}/#organization` },
           },
           buildBreadcrumbNode(cleanOrigin, [
@@ -495,17 +657,19 @@ export function getRouteSeo({
 
   if (path === '/privacy') {
     const title = 'Privacy Policy | Brinotech';
-    const description = 'How Brinotech collects, protects, and handles client project inquiries, technical documents, and confidential communications.';
+    const description =
+      'How Brinotech collects, protects, and handles client project inquiries, technical documents, and confidential communications under strict NDA standards.';
     return {
       title,
       description,
-      keywords: 'Brinotech privacy policy, NDA data protection',
+      keywords: 'Brinotech privacy policy, NDA client data protection, enterprise software confidentiality',
       canonicalUrl,
       robots: 'index, follow',
       ogType: 'website',
       ogTitle: title,
       ogDescription: description,
       ogImage: absUrl(cleanOrigin, banners.legal, '/src/assets/images/banner_contact_office_1796941755247.jpg'),
+      ogImageAlt: 'Brinotech Privacy Policy',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -518,17 +682,19 @@ export function getRouteSeo({
 
   if (path === '/terms-and-conditions') {
     const title = 'Terms & Conditions | Brinotech';
-    const description = 'Commercial service terms, intellectual property rights, and client engagement guidelines for Brinotech engineering services.';
+    const description =
+      'Commercial service terms, 100% client intellectual property rights, SLA standards, and engagement guidelines for Brinotech engineering services.';
     return {
       title,
       description,
-      keywords: 'Brinotech terms and conditions, software engineering IP ownership',
+      keywords: 'Brinotech terms and conditions, software IP ownership, SLA engineering terms',
       canonicalUrl,
       robots: 'index, follow',
       ogType: 'website',
       ogTitle: title,
       ogDescription: description,
       ogImage: absUrl(cleanOrigin, banners.legal, '/src/assets/images/banner_contact_office_1796941755247.jpg'),
+      ogImageAlt: 'Brinotech Terms and Conditions',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -551,6 +717,7 @@ export function getRouteSeo({
       ogTitle: title,
       ogDescription: 'Brinotech administrative management portal.',
       ogImage: absUrl(cleanOrigin, '/static/images/logo_brinotech.png'),
+      ogImageAlt: 'Brinotech Admin Portal',
       ogSiteName: 'Brinotech',
       twitterCard: 'summary_large_image',
       llmsUrl,
@@ -562,9 +729,9 @@ export function getRouteSeo({
   }
 
   // Home route ('/') and fallback
-  const title = 'Brinotech — AI & LLMs, Enterprise Software & Mobile Apps';
+  const title = 'Brinotech — Enterprise Software, Mobile App & AI Agency';
   const description =
-    'Since 2016, Brinotech has engineered production AI & LLM systems, custom enterprise software, multi-tenant web platforms, and iOS/Android mobile apps.';
+    'Global custom software, iOS/Android mobile app, AI voice agent & Private LLM RAG engineering partner for US, UK, EU, UAE & APAC teams. Request a 48h scope.';
   const ogImage = absUrl(cleanOrigin, banners.home, '/src/assets/images/banner_home_hero_1796941753927.jpg');
 
   return {
@@ -577,6 +744,7 @@ export function getRouteSeo({
     ogTitle: title,
     ogDescription: description,
     ogImage,
+    ogImageAlt: 'Brinotech — Custom Software, Mobile Apps, AI Voice Agents & Private LLM Systems',
     ogSiteName: 'Brinotech',
     twitterCard: 'summary_large_image',
     llmsUrl,
@@ -591,6 +759,7 @@ export function getRouteSeo({
           url: `${cleanOrigin}/`,
           name: title,
           description,
+          inLanguage: 'en',
           isPartOf: { '@id': `${cleanOrigin}/#website` },
           about: { '@id': `${cleanOrigin}/#organization` },
           primaryImageOfPage: {
@@ -598,6 +767,17 @@ export function getRouteSeo({
             url: ogImage,
           },
         },
+        ...HOME_CLIENT_REVIEWS.map((r, idx) => ({
+          '@type': 'Review',
+          '@id': `${cleanOrigin}/#review-${idx + 1}`,
+          itemReviewed: { '@id': `${cleanOrigin}/#organization` },
+          reviewBody: r.reviewBody,
+          author: {
+            '@type': 'Person',
+            name: r.name,
+            jobTitle: r.jobTitle,
+          },
+        })),
         buildFaqNode(cleanOrigin, `${cleanOrigin}/`),
       ],
     },
@@ -621,6 +801,13 @@ function escapeHtmlText(val: string): string {
 
 export function renderSeoHeadHtml(seo: SeoPayload): string {
   const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c');
+  let domainHost = '';
+  try {
+    domainHost = new URL(seo.canonicalUrl).hostname;
+  } catch {
+    domainHost = '';
+  }
+
   return [
     `<title>${escapeHtmlText(seo.title)}</title>`,
     `<meta name="description" content="${escapeHtmlAttr(seo.description)}" />`,
@@ -628,6 +815,8 @@ export function renderSeoHeadHtml(seo: SeoPayload): string {
     `<meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />`,
     `<meta name="author" content="Brinotech" />`,
     `<link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    `<link rel="alternate" hreflang="en" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
     `<link rel="alternate" type="text/plain" title="Brinotech AI Context (llms.txt)" href="${escapeHtmlAttr(seo.llmsUrl)}" />`,
     `<meta property="og:locale" content="en_US" />`,
     `<meta property="og:type" content="${escapeHtmlAttr(seo.ogType)}" />`,
@@ -636,10 +825,15 @@ export function renderSeoHeadHtml(seo: SeoPayload): string {
     `<meta property="og:description" content="${escapeHtmlAttr(seo.ogDescription)}" />`,
     `<meta property="og:url" content="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
     `<meta property="og:image" content="${escapeHtmlAttr(seo.ogImage)}" />`,
+    `<meta property="og:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="${escapeHtmlAttr(seo.twitterCard)}" />`,
+    ...(domainHost ? [`<meta name="twitter:domain" content="${escapeHtmlAttr(domainHost)}" />`] : []),
     `<meta name="twitter:title" content="${escapeHtmlAttr(seo.ogTitle)}" />`,
     `<meta name="twitter:description" content="${escapeHtmlAttr(seo.ogDescription)}" />`,
     `<meta name="twitter:image" content="${escapeHtmlAttr(seo.ogImage)}" />`,
+    `<meta name="twitter:image:alt" content="${escapeHtmlAttr(seo.ogImageAlt)}" />`,
     `<script id="brino-jsonld" type="application/ld+json">${safeJsonLd}</script>`,
   ].join('\n    ');
 }
@@ -647,13 +841,16 @@ export function renderSeoHeadHtml(seo: SeoPayload): string {
 export function buildRobotsTxt(origin: string): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   return [
-    '# Brinotech Search & Generative AI Crawler Policy',
+    '# Brinotech Search & Generative AI (GEO) Crawler Policy',
     'User-agent: *',
     'Allow: /',
     'Disallow: /admin',
     'Disallow: /api/admin/',
     '',
     'User-agent: Googlebot',
+    'Allow: /',
+    '',
+    'User-agent: Googlebot-Image',
     'Allow: /',
     '',
     'User-agent: Bingbot',
@@ -674,7 +871,13 @@ export function buildRobotsTxt(origin: string): string {
     'User-agent: ClaudeBot',
     'Allow: /',
     '',
+    'User-agent: anthropic-ai',
+    'Allow: /',
+    '',
     'User-agent: Google-Extended',
+    'Allow: /',
+    '',
+    'User-agent: Applebot-Extended',
     'Allow: /',
     '',
     `Sitemap: ${cleanOrigin}/sitemap.xml`,
@@ -693,34 +896,72 @@ function escapeXml(val: string): string {
     .replace(/>/g, '&gt;');
 }
 
-export function buildSitemapXml(origin: string, projects: Project[]): string {
+export function buildSitemapXml(origin: string, projects: Project[], banners?: BannersMap): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const today = new Date().toISOString().slice(0, 10);
-  const staticPages: Array<{ path: string; changefreq: string; priority: string }> = [
-    { path: '/', changefreq: 'weekly', priority: '1.0' },
-    { path: '/services', changefreq: 'weekly', priority: '0.95' },
-    { path: '/portfolio', changefreq: 'weekly', priority: '0.90' },
-    { path: '/about', changefreq: 'monthly', priority: '0.85' },
-    { path: '/contact', changefreq: 'monthly', priority: '0.85' },
+  const staticPages: Array<{ path: string; changefreq: string; priority: string; image?: string; imageTitle?: string }> = [
+    {
+      path: '/',
+      changefreq: 'weekly',
+      priority: '1.0',
+      image: absUrl(cleanOrigin, banners?.home, '/src/assets/images/banner_home_hero_1796941753927.jpg'),
+      imageTitle: 'Brinotech — Enterprise Software, Mobile Apps & AI Engineering',
+    },
+    {
+      path: '/services',
+      changefreq: 'weekly',
+      priority: '0.95',
+      image: absUrl(cleanOrigin, banners?.services, '/src/assets/images/banner_services_tech_1796941754858.jpg'),
+      imageTitle: 'Brinotech Custom Software, Mobile Apps, AI Agents & Private RAG',
+    },
+    {
+      path: '/portfolio',
+      changefreq: 'weekly',
+      priority: '0.90',
+      image: absUrl(cleanOrigin, banners?.portfolio, '/src/assets/images/banner_portfolio_work_1796941753889.jpg'),
+      imageTitle: 'Brinotech Delivered Software, Mobile & AI Portfolio',
+    },
+    {
+      path: '/about',
+      changefreq: 'monthly',
+      priority: '0.85',
+      image: absUrl(cleanOrigin, banners?.about, '/src/assets/images/banner_about_studio_1796941754871.jpg'),
+      imageTitle: 'About Brinotech Global Engineering Studio',
+    },
+    {
+      path: '/contact',
+      changefreq: 'monthly',
+      priority: '0.85',
+      image: absUrl(cleanOrigin, banners?.contact, '/src/assets/images/banner_contact_office_1796941755247.jpg'),
+      imageTitle: 'Contact Brinotech Senior Architects',
+    },
     { path: '/careers', changefreq: 'monthly', priority: '0.70' },
     { path: '/privacy', changefreq: 'yearly', priority: '0.30' },
     { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.30' },
   ];
 
   const urls = [
-    ...staticPages.map(
-      (p) =>
-        `  <url>\n    <loc>${escapeXml(cleanOrigin + p.path)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
-    ),
+    ...staticPages.map((p) => {
+      const imgBlock = p.image
+        ? `\n    <image:image>\n      <image:loc>${escapeXml(p.image)}</image:loc>${
+            p.imageTitle ? `\n      <image:title>${escapeXml(p.imageTitle)}</image:title>` : ''
+          }\n    </image:image>`
+        : '';
+      return `  <url>\n    <loc>${escapeXml(cleanOrigin + p.path)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>${imgBlock}\n  </url>`;
+    }),
     ...projects.map((proj) => {
       const modDate = proj.created_at ? proj.created_at.slice(0, 10) : today;
-      return `  <url>\n    <loc>${escapeXml(`${cleanOrigin}/projects/${proj.id}`)}</loc>\n    <lastmod>${modDate}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.80</priority>\n  </url>`;
+      const thumbUrl = proj.project_thumbnail ? absUrl(cleanOrigin, proj.project_thumbnail) : '';
+      const imgBlock = thumbUrl
+        ? `\n    <image:image>\n      <image:loc>${escapeXml(thumbUrl)}</image:loc>\n      <image:title>${escapeXml(proj.name)}</image:title>\n    </image:image>`
+        : '';
+      return `  <url>\n    <loc>${escapeXml(`${cleanOrigin}/projects/${proj.id}`)}</loc>\n    <lastmod>${modDate}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.80</priority>${imgBlock}\n  </url>`;
     }),
   ];
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ...urls,
     '</urlset>',
   ].join('\n');
@@ -728,36 +969,43 @@ export function buildSitemapXml(origin: string, projects: Project[]): string {
 
 export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: SiteSettings, full = false): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
+  const waDigits = (siteSettings.phone || '+880 1787-706302').replace(/[^\d]/g, '') || '8801787706302';
   const lines: string[] = [
-    '# Brinotech — AI & LLMs, Enterprise Software & Mobile Apps',
+    '# Brinotech — Enterprise Software, Mobile Apps & Applied AI Agency',
     '',
-    '> Global software engineering, mobile app development, and applied AI & Private LLM consultancy operating since 2016. Brinotech delivers production systems across Europe, North America, and Asia with 201+ completed projects, 100% client IP ownership, and 48-hour architecture scoping.',
+    '> Global custom software development, iOS/Android/Flutter mobile engineering, AI Voice Agent, and Private VPC LLM & RAG consultancy operating since 2016. Brinotech serves high-growth startups and enterprise teams across the USA, UK, Germany, Switzerland, Netherlands, UAE, Saudi Arabia, Singapore, Canada, Australia, and worldwide with 201+ delivered projects, 12M+ end users, 100% client IP ownership, and 48-hour architecture scoping.',
     '',
-    '## Core Capabilities',
+    '## Core Commercial Services',
     ...CORE_SERVICES_CATALOG.map(
       (s) => `- **${s.name}** (${cleanOrigin}${s.urlPath}): ${s.description}`
     ),
     '',
-    '## Technology Stack',
-    '- **AI & LLM**: Python, FastAPI, vLLM, Llama 3 Enterprise, Qdrant Vector DB, OpenAI Realtime, LiveKit, SIP/Twilio Voice Telephony, Hybrid Semantic + BM25 RAG',
-    '- **Web & Backend**: TypeScript, React, Next.js, Node.js, Django REST Framework, Go, Rust, PostgreSQL, Redis, Elasticsearch, Apache Kafka, GraphQL, AWS EKS / Private VPC',
-    '- **Mobile Apps**: Flutter, Swift (native iOS), Kotlin (native Android), Stripe Mobile SDK, Apple Pay / Google Pay, offline-first sync',
+    '## Global Markets & Enterprise Verticals',
+    '- **Target Regions**: United States, United Kingdom, Germany, Switzerland, Netherlands, United Arab Emirates (Dubai & Abu Dhabi), Saudi Arabia, Singapore, Canada, Australia, Bangladesh.',
+    '- **Industries**: FinTech & Multi-Currency Banking Ledgers, Healthcare & Telehealth Compliance Systems, Headless eCommerce & Retail Automation, Legal & Enterprise Knowledge Management (Private RAG), Logistics & Maritime Booking Platforms.',
+    '- **Engagement Models**: Fixed-scope turnkey builds with milestone pricing OR Dedicated Engineering Pods (TypeScript/Python/Mobile/AI/QA) with US/EU/UAE/APAC timezone overlap.',
     '',
-    '## Key Company Facts',
-    '- Founded: 2016 (9+ years engineering track record, 201+ delivered projects, 12M+ end users worldwide)',
+    '## Production Technology Stack',
+    '- **AI, Voice & Private LLM / RAG**: Python, FastAPI, vLLM, Llama 3 Enterprise, Qdrant Vector DB, OpenAI Realtime, LiveKit, SIP/Twilio Voice Telephony (<500ms latency), Hybrid Semantic + BM25 RAG with RBAC & inline citations.',
+    '- **Web & Enterprise Backend**: TypeScript, React, Next.js, Node.js, Django REST Framework, Go, Rust, PostgreSQL, Redis, Elasticsearch, Apache Kafka, GraphQL, Docker/Kubernetes, AWS Private VPC.',
+    '- **Mobile App Engineering**: Flutter, Swift (native iOS), Kotlin (native Android), Stripe Mobile SDK, Apple Pay / Google Pay, offline-first sync.',
+    '',
+    '## Key Company Facts & Direct Contact',
+    '- Founded: 2016 (9+ years track record, 201+ completed projects, 12M+ end users worldwide, 100% IP transfer, Mutual NDA upfront).',
     `- Headquarters: ${siteSettings.address}`,
-    `- Contact: ${siteSettings.email} | ${siteSettings.phone}`,
+    `- Email & Phone: ${siteSettings.email} | ${siteSettings.phone}`,
+    `- Instant WhatsApp Desk: https://wa.me/${waDigits}`,
     `- Scoping & Blueprints: ${cleanOrigin}/contact (48h initial architecture review, complimentary 5-Day Technical Blueprint)`,
     '',
-    '## Primary Pages',
-    `- [Home](${cleanOrigin}/): Overview of AI & LLMs, enterprise software, and mobile app engineering`,
-    `- [Services](${cleanOrigin}/services): Detailed engineering capabilities, interactive 5-phase delivery pipeline, and technical FAQs`,
-    `- [Portfolio](${cleanOrigin}/portfolio): Filterable case studies across AI/LLM, Mobile Apps, eCommerce, and Enterprise FinTech`,
-    `- [About Us](${cleanOrigin}/about): Company background, metrics, and engineering stack`,
-    `- [Contact](${cleanOrigin}/contact): Direct architect consultation and NDA scoping desk`,
+    '## Primary Site Index',
+    `- [Home](${cleanOrigin}/): Overview of enterprise software, mobile apps, and applied AI engineering`,
+    `- [Services](${cleanOrigin}/services): Full capability matrix, 5-phase delivery process, global delivery hubs, and procurement FAQs`,
+    `- [Portfolio](${cleanOrigin}/portfolio): Filterable case studies across AI Agents, Private RAG, Mobile Apps, eCommerce, and FinTech`,
+    `- [About Us](${cleanOrigin}/about): Company background, metrics, and production tools`,
+    `- [Contact](${cleanOrigin}/contact): Direct architect consultation, WhatsApp desk, and NDA scoping`,
     '',
-    '## Selected Client Case Studies',
-    ...projects.slice(0, full ? projects.length : 8).map((p) => {
+    '## Delivered Client Case Studies',
+    ...projects.slice(0, full ? projects.length : 10).map((p) => {
       const base = `- **${p.name}** (${p.type || 'Custom Platform'}, ${p.client_country || 'Global'}, ${p.year || 'Recent'}) — ${cleanOrigin}/projects/${p.id}`;
       if (!full) return base;
       return `${base}\n  Summary: ${p.summary}\n  Stack: ${p.technologies_used || 'Modern full-stack & cloud architecture'}`;
@@ -767,7 +1015,7 @@ export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: 
   if (full) {
     lines.push(
       '',
-      '## Commercial & Technical FAQs',
+      '## Commercial, Security & Procurement FAQs',
       ...SERVICE_FAQS.flatMap((f) => [`### ${f.question}`, f.answer, ''])
     );
   }
