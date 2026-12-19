@@ -45,91 +45,211 @@ export const GLOBAL_HUBS = [
 
 export const SERVICE_FAQS: FaqItem[] = [
   {
+    question: 'How much does custom software development cost and how long does it take?',
+    answer:
+      'Brinotech custom software builds typically start from $14,000–$25,000 (6–9 weeks) for core operational MVPs, $28,000–$55,000 (12–16 weeks) for ERP/CRM-integrated growth platforms, and $60,000+ for enterprise legacy modernization. Every build includes fixed-scope milestones, automated QA, and 100% source code ownership.',
+  },
+  {
+    question: 'Can Brinotech modernize legacy software or integrate with ERP, SAP, Stripe, and Twilio?',
+    answer:
+      'Yes. Our architects routinely modernize legacy monoliths into clean APIs and microservices while integrating SAP, Salesforce, HubSpot, Stripe, multi-currency payment gateways, FHIR healthcare systems, and custom SIP telephony trunks with zero operational downtime.',
+  },
+  {
+    question: 'What web engineering and multi-tenant SaaS stacks does Brinotech use?',
+    answer:
+      'For advanced web engineering and B2B SaaS, Brinotech builds with TypeScript, React, Next.js, Node.js, Python (FastAPI/Django), Go, Rust, PostgreSQL, Redis, Kafka, and GraphQL on AWS or GCP—covering multi-tenant SaaS, real-time WebSocket portals, headless commerce, and audit-ready financial ledgers.',
+  },
+  {
+    question: 'How do you handle security and scalability for multi-tenant SaaS and headless commerce?',
+    answer:
+      'Every SaaS and commerce platform ships with strict tenant isolation, SSO/RBAC access controls, encrypted secrets management, idempotent payment webhooks, CI/CD pipelines, horizontal autoscaling, and observability aligned with SOC 2 and GDPR standards.',
+  },
+  {
     question: 'What enterprise AI voice agent and chatbot services does Brinotech build?',
     answer:
       'Brinotech builds production inbound and outbound AI Voice Agents over SIP and Twilio with sub-500ms conversational latency, plus omnichannel support and sales chatbots across Web, WhatsApp, and Slack—deeply integrated with your CRM, booking calendars, order management, and live human warm transfers.',
   },
   {
+    question: 'What is the typical timeline and investment to launch a custom AI voice or chat agent?',
+    answer:
+      'A focused AI voice or omnichannel chat agent MVP launches in 4–6 weeks ($9,000–$18,000), while multilingual voice fleets with CRM tool-calling, call summaries, and guardrails typically range from $20,000–$38,000 (8–11 weeks) with live escalation rules built in.',
+  },
+  {
+    question: 'Do you build native iOS, Android, and Flutter cross-platform mobile apps?',
+    answer:
+      'Yes. Brinotech engineers native iOS (Swift), native Android (Kotlin), and Flutter cross-platform mobile applications—covering consumer commerce, fintech wallets, telehealth, and offline-first field operations—with full App Store and Google Play release management.',
+  },
+  {
+    question: 'How does Brinotech handle offline sync, payments, and store launches for mobile apps?',
+    answer:
+      'We implement local encrypted caching with conflict-safe background sync, Apple Pay, Google Pay, and Stripe Mobile SDK checkouts, biometric auth, push notifications, and automated Fastlane/CI builds through App Store Connect and Google Play review approval.',
+  },
+  {
     question: 'Can Brinotech deploy Private LLM and Enterprise RAG inside our own cloud VPC?',
     answer:
-      'Yes. Brinotech deploys air-gapped and isolated Private VPC Retrieval-Augmented Generation (RAG) pipelines using open-weight models (such as Llama 3 via vLLM) and Qdrant vector search. Sensitive contracts, SOPs, healthcare records, and SQL data stay strictly inside your infrastructure with inline citations, RBAC access controls, and zero third-party model retention.',
+      'Yes. Brinotech deploys air-gapped and isolated Private VPC Retrieval-Augmented Generation (RAG) pipelines using open-weight models (such as Llama 3 via vLLM) and Qdrant vector search. Sensitive contracts, SOPs, healthcare records, and SQL data stay strictly inside your infrastructure with inline citations, RBAC permissions, and zero third-party model retention.',
   },
   {
-    question: 'What custom software, web SaaS, and mobile app stacks does Brinotech specialize in?',
+    question: 'Which countries, IP terms, and scoping SLA does Brinotech guarantee?',
     answer:
-      'Since 2016, Brinotech teams deliver production software using TypeScript, React, Next.js, Python, FastAPI, Django, Go, Rust, Node.js, PostgreSQL, Redis, Kafka, Flutter, Swift (native iOS), and Kotlin (native Android) for multi-tenant SaaS, fintech ledgers, headless commerce, and enterprise mobile apps.',
-  },
-  {
-    question: 'Which countries and enterprise timezones does Brinotech serve?',
-    answer:
-      'Headquartered in Dhaka with global delivery since 2016, Brinotech serves high-growth startups and enterprises across the United States, United Kingdom, Germany, Switzerland, Netherlands, UAE (Dubai & Abu Dhabi), Saudi Arabia, Singapore, Canada, and Australia—with dedicated sprint overlap and SLA-backed communication.',
-  },
-  {
-    question: 'Do you offer both fixed-scope builds and dedicated software engineering teams?',
-    answer:
-      'Yes. Clients choose either fixed-scope turnkey engineering (ideal for defined MVPs, AI voice agents, RAG deployments, or mobile app launches) or dedicated engineering pods with senior backend, frontend, mobile, AI, and QA engineers embedded into your daily Slack/Jira sprint cadence.',
-  },
-  {
-    question: 'Can Brinotech modernize legacy software or integrate with ERP, SAP, Stripe, and Twilio?',
-    answer:
-      'Yes. Our architects routinely modernize legacy monoliths into clean APIs and microservices while integrating SAP, Salesforce, HubSpot, Stripe, multi-currency payment gateways, FHIR healthcare systems, and custom SIP telephony trunks.',
-  },
-  {
-    question: 'Do clients receive 100% source code and intellectual property (IP) ownership?',
-    answer:
-      'Yes. Every Brinotech engagement transfers 100% source code, cloud Terraform/IaC templates, system documentation, and custom AI pipeline ownership directly to the client, protected upfront by mutual NDA and commercial SLA.',
-  },
-  {
-    question: 'How fast can Brinotech scope a custom software, mobile app, or AI project?',
-    answer:
-      'Senior Brinotech architects deliver an initial architecture review and budget range within 48 hours, and provide a complimentary 5-Day Technical Blueprint outlining system architecture, milestone sprints, and fixed-scope or dedicated team pricing.',
+      'Since 2016, Brinotech has served teams across the USA, UK, Germany, Switzerland, Netherlands, UAE, Saudi Arabia, Singapore, Canada, and Australia with 100% client IP ownership, mutual NDA upfront, dedicated sprint overlap, and a 48-hour senior architect estimate plus complimentary 5-Day Technical Blueprint.',
   },
 ];
 
-const CORE_SERVICES_CATALOG = [
+interface CoreServiceEntry {
+  anchor: string;
+  name: string;
+  alternateName: string;
+  serviceType: string;
+  urlPath: string;
+  description: string;
+  aeoAnswer: string;
+  priceRange: string;
+  lowPrice: number;
+  highPrice: number;
+  timeline: string;
+  deliverables: string[];
+  techStack: string;
+  audience: string;
+  serviceOutput: string;
+  compliance: string;
+}
+
+const CORE_SERVICES_CATALOG: CoreServiceEntry[] = [
   {
+    anchor: 'custom-software',
     name: 'Custom Software Development',
+    alternateName: 'Bespoke Enterprise Software & Legacy Modernization',
     serviceType: 'Enterprise & Bespoke Software Engineering',
-    urlPath: '/services',
+    urlPath: '/services#custom-software',
     description:
-      'Custom enterprise software platforms, legacy system modernization, ERP/SAP & CRM integrations, multi-currency financial ledgers, and SOC2/GDPR-aligned backend architecture.',
+      'Custom enterprise software platforms, legacy system modernization, ERP/SAP & CRM integrations, internal operations automation, and SOC2/GDPR-aligned backend architecture built with 100% client IP ownership.',
+    aeoAnswer:
+      'Brinotech designs and ships custom enterprise software tailored to exact operational workflows, from internal automation platforms to legacy monolith modernization and ERP/CRM integrations, with fixed-scope MVP delivery in 6–9 weeks starting around $14k.',
+    priceRange: '$14,000 – $60,000+',
+    lowPrice: 14000,
+    highPrice: 60000,
+    timeline: '6–18+ Weeks',
+    deliverables: [
+      'Workflow-specific backend & admin architecture',
+      'Legacy monolith modernization & API layer',
+      'SAP, Salesforce, HubSpot & Stripe integrations',
+      'Automated QA, CI/CD & Terraform infrastructure',
+    ],
+    techStack: 'Python, FastAPI, Django, Node.js, Go, Rust, PostgreSQL, Redis, Docker/Kubernetes',
+    audience: 'Enterprise operations leaders, CTOs, and mid-market companies replacing manual or legacy systems',
+    serviceOutput: 'Production enterprise software platform with full source code, IaC scripts, and documentation',
+    compliance: 'SOC 2 & GDPR-aligned architecture, mutual NDA, 100% client IP transfer',
   },
   {
-    name: 'Advanced Web & Multi-Tenant SaaS Engineering',
+    anchor: 'web-engineering',
+    name: 'Advanced Web Engineering',
+    alternateName: 'Multi-Tenant SaaS & Headless Commerce Engineering',
     serviceType: 'SaaS & Headless Web Platform Engineering',
-    urlPath: '/services',
+    urlPath: '/services#web-engineering',
     description:
-      'Multi-tenant B2B SaaS products, bespoke headless e-commerce storefronts, real-time WebSocket client portals, and scalable cloud microservices on AWS/GCP.',
+      'Multi-tenant B2B SaaS products, bespoke headless e-commerce storefronts, real-time WebSocket client portals, multi-currency financial ledgers, and scalable cloud microservices on AWS and GCP.',
+    aeoAnswer:
+      'Brinotech engineers complex web platforms including multi-tenant B2B SaaS, headless e-commerce, and real-time WebSocket portals using React, Next.js, TypeScript, and distributed microservices, typically starting at $12k for MVPs (6–8 weeks).',
+    priceRange: '$12,000 – $55,000+',
+    lowPrice: 12000,
+    highPrice: 55000,
+    timeline: '6–16+ Weeks',
+    deliverables: [
+      'Multi-tenant SaaS & distributed microservices',
+      'Headless commerce, multi-currency & ERP/SAP sync',
+      'Real-time WebSockets, SSO/RBAC & audit ledgers',
+      'Edge caching, Core Web Vitals optimization & monitoring',
+    ],
+    techStack: 'TypeScript, React, Next.js, Node.js, GraphQL, PostgreSQL, Kafka, Redis, AWS/GCP',
+    audience: 'B2B SaaS founders, fintech teams, and global retail brands scaling complex web products',
+    serviceOutput: 'High-availability web application or SaaS platform ready for global multi-region traffic',
+    compliance: 'Role-based tenant isolation, OWASP-hardened APIs, PCI-ready payment integrations',
   },
   {
-    name: 'AI Agent Development (Voice & Omnichannel Chatbots)',
+    anchor: 'ai-agents',
+    name: 'AI Agent Development',
+    alternateName: 'Enterprise AI Voice Agents & Omnichannel Chatbots',
     serviceType: 'Enterprise Conversational Voice AI & Chatbot Engineering',
     urlPath: '/services#ai-agents',
     description:
-      'Sub-500ms multilingual inbound and outbound AI voice agents over SIP/Twilio plus Web and WhatsApp sales/support chatbots with CRM tool-calling and live agent handoff.',
+      'Sub-500ms multilingual inbound and outbound AI voice agents over SIP/Twilio plus Web, WhatsApp, and Slack support/sales chatbots with CRM tool-calling, booking automation, and live human handoff.',
+    aeoAnswer:
+      'Brinotech builds production AI voice agents over SIP and Twilio with sub-500ms latency alongside Web, WhatsApp, and Slack chatbots wired to CRMs and booking systems, launching MVPs in 4–6 weeks from $9k–$18k.',
+    priceRange: '$9,000 – $42,000+',
+    lowPrice: 9000,
+    highPrice: 42000,
+    timeline: '4–12+ Weeks',
+    deliverables: [
+      'Inbound & outbound AI voice agents (SIP, Twilio, multilingual)',
+      'Omnichannel chatbots across Web, WhatsApp & Slack',
+      'CRM, calendar, order & refund tool-calling actions',
+      'Safety guardrails, call summaries & warm human handoff',
+    ],
+    techStack: 'Python, FastAPI, LiveKit, OpenAI Realtime, SIP/Twilio, WebRTC, Redis, PostgreSQL',
+    audience: 'Customer support, sales, healthcare scheduling, logistics, and hospitality operations teams',
+    serviceOutput: 'Live omnichannel voice and chat AI agent fleet integrated with business systems',
+    compliance: 'Escalation guardrails, audit transcripts, call recording controls & PII redaction',
   },
   {
-    name: 'Mobile App Development (iOS, Android & Flutter)',
+    anchor: 'mobile-apps',
+    name: 'Mobile App Development',
+    alternateName: 'Native iOS, Android & Flutter Cross-Platform App Development',
     serviceType: 'Native iOS, Android & Cross-Platform App Development',
-    urlPath: '/services',
+    urlPath: '/services#mobile-apps',
     description:
-      'Native iOS (Swift), Android (Kotlin), and Flutter cross-platform mobile apps for consumer commerce, fintech wallets, telehealth, and offline-first field operations.',
+      'Native iOS (Swift), native Android (Kotlin), and Flutter cross-platform mobile apps for consumer commerce, fintech wallets, telehealth, and offline-first field operations through App Store and Play Store launch.',
+    aeoAnswer:
+      'Brinotech builds native iOS (Swift), Android (Kotlin), and Flutter mobile apps with offline-first sync, Apple/Google Pay checkout, and full App Store & Play Store launch support, starting around $15k–$26k (7–10 weeks).',
+    priceRange: '$15,000 – $58,000+',
+    lowPrice: 15000,
+    highPrice: 58000,
+    timeline: '7–18+ Weeks',
+    deliverables: [
+      'iOS & Android builds (Swift, Kotlin, or Flutter)',
+      'Offline-first encrypted cache & background sync',
+      'Apple Pay, Google Pay & Stripe Mobile SDK checkout',
+      'Push alerts, biometrics & App/Play Store launch',
+    ],
+    techStack: 'Flutter, Swift, Kotlin, Dart, Firebase Cloud Messaging, Stripe Mobile SDK, SQLite',
+    audience: 'Consumer brands, fintech startups, healthcare providers, and logistics field-ops teams',
+    serviceOutput: 'Published iOS and Android applications with CI/CD store release pipelines',
+    compliance: 'Biometric authentication, encrypted local storage, App Store & Play Store compliance',
   },
   {
-    name: 'Private LLM & Enterprise RAG Systems',
+    anchor: 'private-rag',
+    name: 'Private LLM & RAG Systems',
+    alternateName: 'Air-Gapped Private VPC LLM & Enterprise Vector Search',
     serviceType: 'Private Large Language Model & Vector Search Architecture',
     urlPath: '/services#private-rag',
     description:
-      'Self-hosted air-gapped Private LLM and hybrid semantic + BM25 Retrieval-Augmented Generation (RAG) over corporate documents inside your private VPC or on-premise servers.',
-  },
-  {
-    name: 'Dedicated Software & AI Engineering Teams',
-    serviceType: 'Managed Engineering Pods & Staff Augmentation',
-    urlPath: '/services',
-    description:
-      'Dedicated full-stack, mobile, AI/ML, and automated QA engineers integrated directly into US, UK, EU, UAE, and APAC product roadmaps with 100% IP ownership.',
+      'Self-hosted air-gapped Private LLM and hybrid semantic + BM25 Retrieval-Augmented Generation (RAG) over corporate PDFs, contracts, SOPs, and SQL databases inside your isolated cloud VPC or on-premise servers.',
+    aeoAnswer:
+      'Brinotech deploys air-gapped Private LLM and hybrid vector + SQL RAG systems (Llama 3 via vLLM + Qdrant) strictly inside your own cloud VPC or on-premise servers with inline citations, RBAC, and zero third-party data retention.',
+    priceRange: '$14,000 – $50,000+',
+    lowPrice: 14000,
+    highPrice: 50000,
+    timeline: '5–14+ Weeks',
+    deliverables: [
+      'Air-gapped & Private VPC open-weight LLM hosting',
+      'Hybrid semantic + BM25 search over PDFs, SOPs & SQL',
+      'Inline clickable source citations & grounding checks',
+      'RBAC/Active Directory permissions & audit logs',
+    ],
+    techStack: 'Python, vLLM, Llama 3, Qdrant Vector DB, FastAPI, PostgreSQL, AWS Private VPC, On-Prem GPU',
+    audience: 'Legal, finance, healthcare, defense, and enterprise teams handling confidential documents',
+    serviceOutput: 'Self-hosted private AI knowledge engine with zero external model training retention',
+    compliance: 'Zero third-party retention, GDPR/HIPAA-ready VPC isolation, full query audit trails',
   },
 ];
+
+const DEDICATED_TEAMS_CATALOG = {
+  name: 'Dedicated Software & AI Engineering Teams',
+  serviceType: 'Managed Engineering Pods & Staff Augmentation',
+  urlPath: '/services#dedicated-teams',
+  description:
+    'Dedicated full-stack, mobile, AI/ML, and automated QA engineers integrated directly into US, UK, EU, UAE, and APAC product roadmaps with 100% IP ownership.',
+};
 
 const HOME_CLIENT_REVIEWS = [
   {
@@ -253,23 +373,51 @@ function buildOrganizationNode(origin: string, siteSettings: SiteSettings) {
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Brinotech Global Software, Mobile & Enterprise AI Services',
-      itemListElement: CORE_SERVICES_CATALOG.map((srv, idx) => ({
-        '@type': 'Offer',
-        position: idx + 1,
-        itemOffered: {
-          '@type': 'Service',
-          name: srv.name,
-          serviceType: srv.serviceType,
-          url: `${origin}${srv.urlPath}`,
-          description: srv.description,
-          areaServed: 'Worldwide',
-          availableChannel: {
-            '@type': 'ServiceChannel',
-            serviceUrl: `${origin}/contact`,
+      itemListElement: [
+        ...CORE_SERVICES_CATALOG.map((srv, idx) => ({
+          '@type': 'Offer',
+          position: idx + 1,
+          priceSpecification: {
+            '@type': 'PriceSpecification',
+            priceCurrency: 'USD',
+            minPrice: srv.lowPrice,
+            maxPrice: srv.highPrice,
           },
-          provider: { '@id': `${origin}/#organization` },
+          itemOffered: {
+            '@type': 'Service',
+            '@id': `${origin}/services#${srv.anchor}-service`,
+            name: srv.name,
+            alternateName: srv.alternateName,
+            serviceType: srv.serviceType,
+            url: `${origin}${srv.urlPath}`,
+            description: srv.description,
+            areaServed: 'Worldwide',
+            availableChannel: {
+              '@type': 'ServiceChannel',
+              serviceUrl: `${origin}/contact`,
+            },
+            provider: { '@id': `${origin}/#organization` },
+          },
+        })),
+        {
+          '@type': 'Offer',
+          position: CORE_SERVICES_CATALOG.length + 1,
+          itemOffered: {
+            '@type': 'Service',
+            '@id': `${origin}/services#dedicated-teams-service`,
+            name: DEDICATED_TEAMS_CATALOG.name,
+            serviceType: DEDICATED_TEAMS_CATALOG.serviceType,
+            url: `${origin}${DEDICATED_TEAMS_CATALOG.urlPath}`,
+            description: DEDICATED_TEAMS_CATALOG.description,
+            areaServed: 'Worldwide',
+            availableChannel: {
+              '@type': 'ServiceChannel',
+              serviceUrl: `${origin}/contact`,
+            },
+            provider: { '@id': `${origin}/#organization` },
+          },
         },
-      })),
+      ],
     },
   };
 }
@@ -357,10 +505,63 @@ export function getRouteSeo({
     const description =
       'Hire dedicated teams or fixed-scope builds for custom SaaS software, Flutter/iOS/Android apps, sub-500ms AI voice agents & Private VPC RAG. Request a scope.';
     const ogImage = absUrl(cleanOrigin, banners.services, '/src/assets/images/banner_services_tech_1796941754858.jpg');
+    const dedicatedServiceNodes = CORE_SERVICES_CATALOG.map((srv) => ({
+      '@type': 'Service',
+      '@id': `${canonicalUrl}#${srv.anchor}-service`,
+      name: srv.name,
+      alternateName: srv.alternateName,
+      serviceType: srv.serviceType,
+      url: `${cleanOrigin}${srv.urlPath}`,
+      description: srv.description,
+      provider: { '@id': `${cleanOrigin}/#organization` },
+      areaServed: [
+        { '@type': 'Place', name: 'Worldwide' },
+        ...TARGET_COUNTRIES.map((c) => ({ '@type': 'Country', name: c.name })),
+      ],
+      audience: {
+        '@type': 'BusinessAudience',
+        audienceType: srv.audience,
+      },
+      serviceOutput: srv.serviceOutput,
+      category: srv.serviceType,
+      availableChannel: {
+        '@type': 'ServiceChannel',
+        serviceUrl: `${cleanOrigin}/contact`,
+        servicePhone: siteSettings.phone || '+880 1787-706302',
+        availableLanguage: ['English', 'Bengali'],
+      },
+      termsOfService: `${cleanOrigin}/terms-and-conditions`,
+      offers: {
+        '@type': 'Offer',
+        url: `${cleanOrigin}${srv.urlPath}`,
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock',
+        priceSpecification: {
+          '@type': 'PriceSpecification',
+          priceCurrency: 'USD',
+          minPrice: srv.lowPrice,
+          maxPrice: srv.highPrice,
+        },
+        description: `Typical timeline: ${srv.timeline}. ${srv.compliance}.`,
+      },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: `${srv.name} Deliverables`,
+        itemListElement: srv.deliverables.map((d, idx) => ({
+          '@type': 'Offer',
+          position: idx + 1,
+          itemOffered: {
+            '@type': 'Service',
+            name: d,
+          },
+        })),
+      },
+    }));
+
     return {
       title,
       description,
-      keywords: `${coreKeywords}, air-gapped LLM hosting, Qdrant vector search, custom ERP CRM integration, dedicated engineering pods`,
+      keywords: `${coreKeywords}, air-gapped LLM hosting, Qdrant vector search, custom ERP CRM integration, dedicated engineering pods, custom software development pricing, AI voice agent agency`,
       canonicalUrl,
       robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       ogType: 'website',
@@ -385,7 +586,24 @@ export function getRouteSeo({
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             about: { '@id': `${cleanOrigin}/#organization` },
+            speakable: {
+              '@type': 'SpeakableSpecification',
+              cssSelector: ['[data-speakable="true"]', '#services-faq article h3', '#services-faq article p'],
+            },
+            mainEntity: {
+              '@type': 'ItemList',
+              name: 'Brinotech Core Engineering Services',
+              numberOfItems: CORE_SERVICES_CATALOG.length,
+              itemListElement: CORE_SERVICES_CATALOG.map((srv, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: srv.name,
+                url: `${cleanOrigin}${srv.urlPath}`,
+                item: { '@id': `${canonicalUrl}#${srv.anchor}-service` },
+              })),
+            },
           },
+          ...dedicatedServiceNodes,
           buildBreadcrumbNode(cleanOrigin, [
             { name: 'Home', path: '/' },
             { name: 'Services', path: '/services' },
@@ -975,10 +1193,23 @@ export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: 
     '',
     '> Global custom software development, iOS/Android/Flutter mobile engineering, AI Voice Agent, and Private VPC LLM & RAG consultancy operating since 2016. Brinotech serves high-growth startups and enterprise teams across the USA, UK, Germany, Switzerland, Netherlands, UAE, Saudi Arabia, Singapore, Canada, Australia, and worldwide with 201+ delivered projects, 12M+ end users, 100% client IP ownership, and 48-hour architecture scoping.',
     '',
-    '## Core Commercial Services',
-    ...CORE_SERVICES_CATALOG.map(
-      (s) => `- **${s.name}** (${cleanOrigin}${s.urlPath}): ${s.description}`
+    '## Core Commercial Services (Detailed for AI Search & Answer Engines)',
+    ...CORE_SERVICES_CATALOG.flatMap((s) =>
+      full
+        ? [
+            `### ${s.name} (${cleanOrigin}${s.urlPath})`,
+            `- **Direct Summary**: ${s.aeoAnswer}`,
+            `- **Service Type**: ${s.serviceType}`,
+            `- **Indicative Investment**: ${s.priceRange} | **Typical Timeline**: ${s.timeline}`,
+            `- **Primary Stack**: ${s.techStack}`,
+            `- **Key Deliverables**: ${s.deliverables.join('; ')}`,
+            `- **Ideal For**: ${s.audience}`,
+            `- **Compliance & IP**: ${s.compliance}`,
+            '',
+          ]
+        : [`- **${s.name}** (${cleanOrigin}${s.urlPath}): ${s.aeoAnswer}`]
     ),
+    `- **${DEDICATED_TEAMS_CATALOG.name}** (${cleanOrigin}${DEDICATED_TEAMS_CATALOG.urlPath}): ${DEDICATED_TEAMS_CATALOG.description}`,
     '',
     '## Global Markets & Enterprise Verticals',
     '- **Target Regions**: United States, United Kingdom, Germany, Switzerland, Netherlands, United Arab Emirates (Dubai & Abu Dhabi), Saudi Arabia, Singapore, Canada, Australia, Bangladesh.',

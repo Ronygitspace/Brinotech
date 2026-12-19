@@ -36,6 +36,66 @@ function AppRoutes() {
     applyClientSeo(seo);
   }, [currentPath, projects, siteSettings, banners]);
 
+  // Privacy-friendly pageview & click analytics (skips /admin)
+  useEffect(() => {
+    const cleanPath = (currentPath || '/').split('?')[0].split('#')[0] || '/';
+    if (cleanPath.startsWith('/admin')) return;
+    const payload = JSON.stringify({ type: 'pageview', path: cleanPath, label: cleanPath });
+    try {
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: 'application/json' });
+        navigator.sendBeacon('/api/track/event', blob);
+      } else {
+        void fetch('/api/track/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+        });
+      }
+    } catch {
+      // ignore tracking errors
+    }
+  }, [currentPath]);
+
+  useEffect(() => {
+    const onClick = (ev: MouseEvent) => {
+      const curr = (window.location.pathname || '/').split('?')[0];
+      if (curr.startsWith('/admin')) return;
+      const target = (ev.target as HTMLElement | null)?.closest?.('a, button');
+      if (!target) return;
+      const textLabel = (
+        target.getAttribute('data-track') ||
+        target.getAttribute('aria-label') ||
+        target.textContent ||
+        ''
+      )
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80);
+      const href = target instanceof HTMLAnchorElement ? target.getAttribute('href') || '' : '';
+      const label = textLabel || href;
+      if (!label) return;
+      const payload = JSON.stringify({ type: 'click', path: curr, label });
+      try {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/track/event', new Blob([payload], { type: 'application/json' }));
+        } else {
+          void fetch('/api/track/event', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            keepalive: true,
+          });
+        }
+      } catch {
+        // ignore tracking errors
+      }
+    };
+    document.addEventListener('click', onClick, { capture: true, passive: true });
+    return () => document.removeEventListener('click', onClick, { capture: true });
+  }, []);
+
   const lenisRef = React.useRef<Lenis | null>(null);
 
   // Smooth inertial scrolling via Lenis (disabled automatically when reduced-motion or modal open)

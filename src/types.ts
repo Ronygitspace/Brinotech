@@ -36,6 +36,8 @@ export interface Project {
   created_at: string;
 }
 
+export type InquiryStatus = 'new' | 'contacted' | 'qualified' | 'won' | 'archived';
+
 export interface Inquiry {
   id: number;
   topic: string;
@@ -44,6 +46,63 @@ export interface Inquiry {
   email: string;
   message: string;
   created_at: string;
+  status?: InquiryStatus;
+  notes?: string;
+  updated_at?: string;
+}
+
+export interface AnalyticsCountryRow {
+  code: string;
+  country: string;
+  visits: number;
+  clicks: number;
+  submissions: number;
+  sharePct: number;
+}
+
+export interface AnalyticsPageRow {
+  path: string;
+  visits: number;
+  clicks: number;
+  submissions: number;
+}
+
+export interface AnalyticsClickRow {
+  label: string;
+  count: number;
+}
+
+export interface AnalyticsDailyRow {
+  date: string;
+  visits: number;
+  uniqueVisitors: number;
+  clicks: number;
+  submissions: number;
+}
+
+export interface AnalyticsRecentEvent {
+  ts: string;
+  type: 'pageview' | 'click' | 'form_submit';
+  path: string;
+  label: string;
+  country: string;
+  formType?: string;
+}
+
+export interface AnalyticsSummary {
+  totalVisits: number;
+  uniqueVisitors: number;
+  totalClicks: number;
+  totalSubmissions: number;
+  conversionRate: number;
+  emailForwardingActive: boolean;
+  emailTransport: 'resend' | 'smtp' | 'gmail' | 'unconfigured';
+  countries: AnalyticsCountryRow[];
+  pages: AnalyticsPageRow[];
+  topClicks: AnalyticsClickRow[];
+  formBreakdown: Array<{ formType: string; count: number }>;
+  daily: AnalyticsDailyRow[];
+  recentEvents: AnalyticsRecentEvent[];
 }
 
 export interface BootstrapData {

@@ -5,6 +5,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import fs from 'fs';
 import http from 'http';
 import multer from 'multer';
+import nodemailer from 'nodemailer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import zlib from 'zlib';
@@ -28,6 +29,8 @@ const ROOT_DIR = fs.existsSync(path.join(__dirname, 'package.json'))
       ? __dirname
       : path.resolve(__dirname, '..');
 const DATA_FILE = path.join(ROOT_DIR, 'data', 'db.json');
+const LEAD_META_FILE = path.join(ROOT_DIR, 'data', 'lead-meta.json');
+const ANALYTICS_FILE = path.join(ROOT_DIR, 'data', 'analytics.json');
 const BANNERS_UPLOAD_DIR = path.join(ROOT_DIR, 'static', 'media', 'banners');
 const THUMBS_UPLOAD_DIR = path.join(ROOT_DIR, 'static', 'media', 'project_thumbnails');
 const SHOTS_UPLOAD_DIR = path.join(ROOT_DIR, 'static', 'media', 'project_screenshots');
@@ -131,6 +134,22 @@ export interface Project {
   created_at: string;
 }
 
+export type InquiryStatus = 'new' | 'contacted' | 'qualified' | 'won' | 'archived';
+
+const VALID_INQUIRY_STATUSES: ReadonlySet<InquiryStatus> = new Set([
+  'new',
+  'contacted',
+  'qualified',
+  'won',
+  'archived',
+]);
+
+interface LeadMetaEntry {
+  status: InquiryStatus;
+  notes: string;
+  updated_at: string;
+}
+
 export interface Inquiry {
   id: number;
   topic: string;
@@ -139,6 +158,9 @@ export interface Inquiry {
   email: string;
   message: string;
   created_at: string;
+  status?: InquiryStatus;
+  notes?: string;
+  updated_at?: string;
 }
 
 interface AdminAuthRecord {
@@ -272,7 +294,534 @@ function normalizeProjectRow(row: Record<string, unknown>): Project {
   };
 }
 
-function normalizeInquiryRow(row: Record<string, unknown>): Inquiry {
+function normalizeInquiryStatus(raw: unknown): InquiryStatus {
+  const candidate = String(raw ?? 'new').trim().toLowerCase() as InquiryStatus;
+  return VALID_INQUIRY_STATUSES.has(candidate) ? candidate : 'new';
+}
+
+function normalizeInquiryNotes(raw: unknown): string {
+  return String(raw ?? '').slice(0, 2000);
+}
+
+function readLeadMetaMap(): Record<string, LeadMetaEntry> {
+  try {
+    if (!fs.existsSync(LEAD_META_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(LEAD_META_FILE, 'utf8')) as Record<string, Partial<LeadMetaEntry>>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<string, LeadMetaEntry> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v && typeof v === 'object') {
+        out[k] = {
+          status: normalizeInquiryStatus(v.status),
+          notes: normalizeInquiryNotes(v.notes),
+          updated_at: v.updated_at ? String(v.updated_at) : new Date().toISOString(),
+        };
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeLeadMetaMap(map: Record<string, LeadMetaEntry>): void {
+  const dir = path.dirname(LEAD_META_FILE);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const tempFile = `${LEAD_META_FILE}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify(map, null, 2), 'utf8');
+  fs.renameSync(tempFile, LEAD_META_FILE);
+}
+
+function isMissingInquiryColumnError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  if (err.code === '42703' || err.code === 'PGRST204') return true;
+  const msg = String(err.message || '').toLowerCase();
+  return msg.includes('column') && (msg.includes('status') || msg.includes('notes') || msg.includes('updated_at'));
+}
+
+// =============================================================================
+// Silent Server-Side Email Forwarding (never exposes recipient email to client)
+// =============================================================================
+function getEmailTransportKind(): 'resend' | 'smtp' | 'gmail' | 'unconfigured' {
+  if (String(process.env.RESEND_API_KEY || '').trim()) return 'resend';
+  if (
+    String(process.env.SMTP_HOST || '').trim() &&
+    String(process.env.SMTP_USER || '').trim() &&
+    String(process.env.SMTP_PASS || '').trim()
+  ) {
+    return 'smtp';
+  }
+  if (String(process.env.GMAIL_APP_PASSWORD || '').trim()) return 'gmail';
+  return 'unconfigured';
+}
+
+function escapeEmailHtml(val: string): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeHeaderLine(val: string, maxLen = 180): string {
+  return String(val ?? '')
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function classifySubmissionType(topic: string, subject: string): string {
+  const t = topic.toLowerCase();
+  const s = subject.toLowerCase();
+  if (t.includes('career') || s.includes('career application')) return 'Careers';
+  if (s.includes('discovery call')) return 'Discovery Call';
+  if (s.includes('scope estimate') || s.includes('blueprint')) return 'Scope Estimate';
+  return 'Contact Form';
+}
+
+async function sendLeadNotificationEmail(
+  inquiry: Inquiry,
+  formType: string,
+  countryName: string
+): Promise<void> {
+  const notifyTo = String(process.env.LEAD_NOTIFY_EMAIL || 'brinotech@gmail.com').trim();
+  if (!notifyTo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notifyTo)) return;
+
+  const transportKind = getEmailTransportKind();
+  if (transportKind === 'unconfigured') {
+    console.warn(
+      '[Email Notify] Submission saved in Admin Panel, but GMAIL_APP_PASSWORD / SMTP / RESEND_API_KEY is not configured yet for inbox delivery.'
+    );
+    return;
+  }
+
+  const safeSubject = sanitizeHeaderLine(
+    `[Brinotech ${formType}] ${inquiry.subject || inquiry.topic || 'New Inquiry'} — ${inquiry.name}`
+  );
+  const safeReplyTo = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(inquiry.email) ? inquiry.email : undefined;
+
+  const textBody = [
+    `New ${formType} submission received on Brinotech`,
+    `--------------------------------------------------`,
+    `Name: ${inquiry.name}`,
+    `Email: ${inquiry.email}`,
+    `Track / Topic: ${inquiry.topic || 'General'}`,
+    `Subject: ${inquiry.subject || 'Project Inquiry'}`,
+    `Country: ${countryName}`,
+    `Received: ${inquiry.created_at}`,
+    `Inquiry ID: #${inquiry.id}`,
+    ``,
+    `Message:`,
+    inquiry.message,
+  ].join('\n');
+
+  const htmlBody = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:620px;margin:0 auto;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <div style="background:#0f172a;color:#fff;padding:18px 24px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#fbac3b;margin-bottom:4px;">Brinotech Website Alert</div>
+        <h2 style="margin:0;font-size:18px;">New ${escapeEmailHtml(formType)} Submission</h2>
+      </div>
+      <div style="padding:20px 24px;font-size:14px;line-height:1.6;">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">
+          <tr><td style="padding:5px 0;color:#64748b;width:130px;font-weight:600;">Name</td><td style="padding:5px 0;font-weight:700;">${escapeEmailHtml(inquiry.name)}</td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:600;">Email</td><td style="padding:5px 0;"><a href="mailto:${escapeEmailHtml(inquiry.email)}" style="color:#0f172a;">${escapeEmailHtml(inquiry.email)}</a></td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:600;">Track / Topic</td><td style="padding:5px 0;">${escapeEmailHtml(inquiry.topic || 'General')}</td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:600;">Subject</td><td style="padding:5px 0;">${escapeEmailHtml(inquiry.subject || 'Project Inquiry')}</td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:600;">Country</td><td style="padding:5px 0;">${escapeEmailHtml(countryName)}</td></tr>
+          <tr><td style="padding:5px 0;color:#64748b;font-weight:600;">Received</td><td style="padding:5px 0;">${escapeEmailHtml(inquiry.created_at)} (#${inquiry.id})</td></tr>
+        </table>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;white-space:pre-wrap;">${escapeEmailHtml(inquiry.message)}</div>
+      </div>
+    </div>
+  `.trim();
+
+  try {
+    if (transportKind === 'resend') {
+      const apiKey = String(process.env.RESEND_API_KEY || '').trim();
+      const fromAddr = String(process.env.MAIL_FROM || 'Brinotech Alerts <onboarding@resend.dev>').trim();
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddr,
+          to: [notifyTo],
+          reply_to: safeReplyTo,
+          subject: safeSubject,
+          text: textBody,
+          html: htmlBody,
+        }),
+      });
+      if (!resp.ok) {
+        console.error('[Email Notify] Resend error:', resp.status, await resp.text().catch(() => ''));
+      }
+      return;
+    }
+
+    if (transportKind === 'smtp') {
+      const portNum = Number(process.env.SMTP_PORT) || 587;
+      const smtpUser = String(process.env.SMTP_USER || '').trim();
+      const transporter = nodemailer.createTransport({
+        host: String(process.env.SMTP_HOST || '').trim(),
+        port: portNum,
+        secure: portNum === 465,
+        auth: {
+          user: smtpUser,
+          pass: String(process.env.SMTP_PASS || '').trim(),
+        },
+      });
+      await transporter.sendMail({
+        from: String(process.env.MAIL_FROM || `Brinotech Website <${smtpUser}>`).trim(),
+        to: notifyTo,
+        replyTo: safeReplyTo,
+        subject: safeSubject,
+        text: textBody,
+        html: htmlBody,
+      });
+      return;
+    }
+
+    // Gmail SMTP with 16-character App Password
+    const gmailUser = String(process.env.GMAIL_USER || notifyTo).trim();
+    const gmailPass = String(process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: gmailUser,
+        pass: gmailPass,
+      },
+    });
+    await transporter.sendMail({
+      from: `"Brinotech Website" <${gmailUser}>`,
+      to: notifyTo,
+      replyTo: safeReplyTo,
+      subject: safeSubject,
+      text: textBody,
+      html: htmlBody,
+    });
+  } catch (err) {
+    console.error('[Email Notify] Failed to send email notification:', err instanceof Error ? err.message : err);
+  }
+}
+
+// =============================================================================
+// Privacy-Friendly Analytics Store (no raw IPs persisted)
+// =============================================================================
+interface AnalyticsCounter {
+  visits: number;
+  clicks: number;
+  submissions: number;
+}
+
+interface AnalyticsDailyBucket {
+  visits: number;
+  clicks: number;
+  submissions: number;
+  uniqueHashes: string[];
+}
+
+interface AnalyticsEventLog {
+  ts: string;
+  type: 'pageview' | 'click' | 'form_submit';
+  path: string;
+  label: string;
+  country: string;
+  formType?: string;
+}
+
+interface AnalyticsStore {
+  totalVisits: number;
+  totalClicks: number;
+  totalSubmissions: number;
+  byCountry: Record<string, AnalyticsCounter>;
+  byPage: Record<string, AnalyticsCounter>;
+  byClickTarget: Record<string, number>;
+  byFormType: Record<string, number>;
+  daily: Record<string, AnalyticsDailyBucket>;
+  uniqueAllTime: string[];
+  recentEvents: AnalyticsEventLog[];
+}
+
+const REGION_DISPLAY =
+  typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames(['en'], { type: 'region' })
+    : null;
+
+function createEmptyAnalyticsStore(): AnalyticsStore {
+  return {
+    totalVisits: 0,
+    totalClicks: 0,
+    totalSubmissions: 0,
+    byCountry: {},
+    byPage: {},
+    byClickTarget: {},
+    byFormType: {},
+    daily: {},
+    uniqueAllTime: [],
+    recentEvents: [],
+  };
+}
+
+let analyticsCache: AnalyticsStore | null = null;
+const analyticsRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function readAnalyticsStore(): AnalyticsStore {
+  if (analyticsCache) return analyticsCache;
+  try {
+    if (fs.existsSync(ANALYTICS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(ANALYTICS_FILE, 'utf8')) as Partial<AnalyticsStore>;
+      analyticsCache = {
+        totalVisits: Number(parsed.totalVisits) || 0,
+        totalClicks: Number(parsed.totalClicks) || 0,
+        totalSubmissions: Number(parsed.totalSubmissions) || 0,
+        byCountry: parsed.byCountry && typeof parsed.byCountry === 'object' ? parsed.byCountry : {},
+        byPage: parsed.byPage && typeof parsed.byPage === 'object' ? parsed.byPage : {},
+        byClickTarget: parsed.byClickTarget && typeof parsed.byClickTarget === 'object' ? parsed.byClickTarget : {},
+        byFormType: parsed.byFormType && typeof parsed.byFormType === 'object' ? parsed.byFormType : {},
+        daily: parsed.daily && typeof parsed.daily === 'object' ? parsed.daily : {},
+        uniqueAllTime: Array.isArray(parsed.uniqueAllTime) ? parsed.uniqueAllTime.slice(-5000) : [],
+        recentEvents: Array.isArray(parsed.recentEvents) ? parsed.recentEvents.slice(0, 40) : [],
+      };
+      return analyticsCache;
+    }
+  } catch {
+    // fall through to empty store
+  }
+  analyticsCache = createEmptyAnalyticsStore();
+  return analyticsCache;
+}
+
+function writeAnalyticsStore(store: AnalyticsStore): void {
+  analyticsCache = store;
+  const dir = path.dirname(ANALYTICS_FILE);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const tmpFile = `${ANALYTICS_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(store), 'utf8');
+  fs.renameSync(tmpFile, ANALYTICS_FILE);
+}
+
+function getCountryInfo(req: Request): { code: string; name: string } {
+  const raw =
+    req.headers['cf-ipcountry'] ||
+    req.headers['x-vercel-ip-country'] ||
+    req.headers['cloudfront-viewer-country'] ||
+    req.headers['x-country-code'] ||
+    req.headers['x-appengine-country'] ||
+    req.headers['x-geo-country'] ||
+    '';
+  const code = String(Array.isArray(raw) ? raw[0] : raw).trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'ZZ' && code !== 'T1') {
+    let name = code;
+    try {
+      name = REGION_DISPLAY?.of(code) || code;
+    } catch {
+      name = code;
+    }
+    return { code, name };
+  }
+  return { code: 'UNKNOWN', name: 'Unknown / Direct' };
+}
+
+function getVisitorHash(req: Request, dayKey?: string): string {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const ip = xff || req.socket.remoteAddress || 'unknown';
+  const ua = String(req.headers['user-agent'] || '').slice(0, 200);
+  const salt = SESSION_SECRET;
+  const raw = dayKey ? `${dayKey}:${ip}:${ua}` : `${ip}:${ua}`;
+  return crypto.createHmac('sha256', salt).update(raw).digest('hex').slice(0, 16);
+}
+
+function isBotUserAgent(ua: string): boolean {
+  return /bot|crawl|spider|slurp|pingdom|uptime|render-keepalive|curl|wget|headless/i.test(ua);
+}
+
+function sanitizeTrackPath(raw: unknown): string {
+  const clean = String(raw ?? '/').split('?')[0].split('#')[0].trim();
+  if (!clean.startsWith('/')) return '/';
+  const normalized = clean.replace(/\/+$/, '') || '/';
+  return normalized.slice(0, 120);
+}
+
+function recordAnalyticsEvent(
+  req: Request,
+  payload: {
+    type: 'pageview' | 'click' | 'form_submit';
+    path: string;
+    label: string;
+    formType?: string;
+  }
+): void {
+  const ua = String(req.headers['user-agent'] || '');
+  if (payload.type !== 'form_submit' && isBotUserAgent(ua)) return;
+  const cleanPath = sanitizeTrackPath(payload.path);
+  if (cleanPath.startsWith('/admin')) return;
+
+  const store = readAnalyticsStore();
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const country = getCountryInfo(req);
+  const label = String(payload.label || cleanPath).replace(/\s+/g, ' ').trim().slice(0, 80);
+
+  if (!store.byCountry[country.code]) {
+    store.byCountry[country.code] = { visits: 0, clicks: 0, submissions: 0 };
+  }
+  if (!store.byPage[cleanPath]) {
+    store.byPage[cleanPath] = { visits: 0, clicks: 0, submissions: 0 };
+  }
+  if (!store.daily[dayKey]) {
+    store.daily[dayKey] = { visits: 0, clicks: 0, submissions: 0, uniqueHashes: [] };
+  }
+
+  const dailyBucket = store.daily[dayKey];
+  const dayHash = getVisitorHash(req, dayKey);
+  const allHash = getVisitorHash(req);
+
+  if (payload.type === 'pageview') {
+    store.totalVisits += 1;
+    store.byCountry[country.code].visits += 1;
+    store.byPage[cleanPath].visits += 1;
+    dailyBucket.visits += 1;
+    if (!dailyBucket.uniqueHashes.includes(dayHash) && dailyBucket.uniqueHashes.length < 2000) {
+      dailyBucket.uniqueHashes.push(dayHash);
+    }
+    if (!store.uniqueAllTime.includes(allHash)) {
+      store.uniqueAllTime.push(allHash);
+      if (store.uniqueAllTime.length > 5000) store.uniqueAllTime.shift();
+    }
+  } else if (payload.type === 'click') {
+    store.totalClicks += 1;
+    store.byCountry[country.code].clicks += 1;
+    store.byPage[cleanPath].clicks += 1;
+    dailyBucket.clicks += 1;
+    if (label) {
+      store.byClickTarget[label] = (store.byClickTarget[label] || 0) + 1;
+      const keys = Object.keys(store.byClickTarget);
+      if (keys.length > 200) {
+        keys.sort((a, b) => store.byClickTarget[a] - store.byClickTarget[b]);
+        delete store.byClickTarget[keys[0]];
+      }
+    }
+  } else if (payload.type === 'form_submit') {
+    store.totalSubmissions += 1;
+    store.byCountry[country.code].submissions += 1;
+    store.byPage[cleanPath].submissions += 1;
+    dailyBucket.submissions += 1;
+    const fType = payload.formType || 'Contact Form';
+    store.byFormType[fType] = (store.byFormType[fType] || 0) + 1;
+  }
+
+  // Keep only last 30 daily buckets
+  const sortedDays = Object.keys(store.daily).sort();
+  if (sortedDays.length > 30) {
+    sortedDays.slice(0, sortedDays.length - 30).forEach((oldDay) => delete store.daily[oldDay]);
+  }
+
+  store.recentEvents.unshift({
+    ts: new Date().toISOString(),
+    type: payload.type,
+    path: cleanPath,
+    label,
+    country: country.name,
+    ...(payload.formType ? { formType: payload.formType } : {}),
+  });
+  if (store.recentEvents.length > 40) store.recentEvents.length = 40;
+
+  try {
+    writeAnalyticsStore(store);
+  } catch (err) {
+    console.warn('[Analytics] Failed to persist event:', err instanceof Error ? err.message : err);
+  }
+}
+
+function buildAnalyticsSummary() {
+  const store = readAnalyticsStore();
+  const totalCountryVisits = Object.values(store.byCountry).reduce((sum, c) => sum + c.visits, 0) || 0;
+
+  const countries = Object.entries(store.byCountry)
+    .map(([code, stats]) => {
+      let name = code === 'UNKNOWN' ? 'Unknown / Direct' : code;
+      if (code !== 'UNKNOWN') {
+        try {
+          name = REGION_DISPLAY?.of(code) || code;
+        } catch {
+          name = code;
+        }
+      }
+      return {
+        code,
+        country: name,
+        visits: stats.visits,
+        clicks: stats.clicks,
+        submissions: stats.submissions,
+        sharePct: totalCountryVisits > 0 ? Math.round((stats.visits / totalCountryVisits) * 100) : 0,
+      };
+    })
+    .sort((a, b) => b.visits - a.visits || b.submissions - a.submissions)
+    .slice(0, 20);
+
+  const pages = Object.entries(store.byPage)
+    .map(([p, stats]) => ({
+      path: p,
+      visits: stats.visits,
+      clicks: stats.clicks,
+      submissions: stats.submissions,
+    }))
+    .sort((a, b) => b.visits - a.visits || b.clicks - a.clicks)
+    .slice(0, 15);
+
+  const topClicks = Object.entries(store.byClickTarget)
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 15);
+
+  const formBreakdown = Object.entries(store.byFormType)
+    .map(([formType, count]) => ({ formType, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const daily: Array<{ date: string; visits: number; uniqueVisitors: number; clicks: number; submissions: number }> = [];
+  for (let i = 13; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const bucket = store.daily[key];
+    daily.push({
+      date: key,
+      visits: bucket?.visits || 0,
+      uniqueVisitors: bucket?.uniqueHashes.length || 0,
+      clicks: bucket?.clicks || 0,
+      submissions: bucket?.submissions || 0,
+    });
+  }
+
+  const emailTransport = getEmailTransportKind();
+  return {
+    totalVisits: store.totalVisits,
+    uniqueVisitors: store.uniqueAllTime.length,
+    totalClicks: store.totalClicks,
+    totalSubmissions: store.totalSubmissions,
+    conversionRate:
+      store.totalVisits > 0 ? Number(((store.totalSubmissions / store.totalVisits) * 100).toFixed(1)) : 0,
+    emailForwardingActive: emailTransport !== 'unconfigured',
+    emailTransport,
+    countries,
+    pages,
+    topClicks,
+    formBreakdown,
+    daily,
+    recentEvents: store.recentEvents.slice(0, 20),
+  };
+}
+
+function normalizeInquiryRow(row: Record<string, unknown>, metaFallback?: LeadMetaEntry): Inquiry {
+  const hasRowStatus = row.status !== undefined && row.status !== null && String(row.status).trim() !== '';
+  const hasRowNotes = row.notes !== undefined && row.notes !== null;
+  const hasRowUpdatedAt = row.updated_at !== undefined && row.updated_at !== null && String(row.updated_at).trim() !== '';
   return {
     id: Number(row.id),
     topic: String(row.topic ?? ''),
@@ -281,6 +830,9 @@ function normalizeInquiryRow(row: Record<string, unknown>): Inquiry {
     email: String(row.email ?? ''),
     message: String(row.message ?? ''),
     created_at: row.created_at ? String(row.created_at) : new Date().toISOString(),
+    status: hasRowStatus ? normalizeInquiryStatus(row.status) : metaFallback?.status || 'new',
+    notes: hasRowNotes ? normalizeInquiryNotes(row.notes) : metaFallback?.notes || '',
+    updated_at: hasRowUpdatedAt ? String(row.updated_at) : metaFallback?.updated_at,
   };
 }
 
@@ -650,7 +1202,11 @@ async function deleteProjectRecord(pk: number): Promise<boolean> {
 
 async function listInquiries(): Promise<Inquiry[]> {
   if (!supabase) {
-    return readLocalDb().inquiries;
+    return readLocalDb().inquiries.map((inq) => ({
+      ...inq,
+      status: normalizeInquiryStatus(inq.status),
+      notes: normalizeInquiryNotes(inq.notes),
+    }));
   }
 
   const { data, error } = await supabase
@@ -662,17 +1218,25 @@ async function listInquiries(): Promise<Inquiry[]> {
   if (error) {
     throw new Error(`Failed to fetch inquiries from Supabase: ${error.message}`);
   }
-  return (data || []).map((row) => normalizeInquiryRow(row as Record<string, unknown>));
+  const metaMap = readLeadMetaMap();
+  return (data || []).map((row) => {
+    const rec = row as Record<string, unknown>;
+    return normalizeInquiryRow(rec, metaMap[String(rec.id)]);
+  });
 }
 
-async function createInquiryRecord(payload: Omit<Inquiry, 'id' | 'created_at'>): Promise<Inquiry> {
+async function createInquiryRecord(payload: Omit<Inquiry, 'id' | 'created_at' | 'status' | 'notes' | 'updated_at'>): Promise<Inquiry> {
   if (!supabase) {
     const db = readLocalDb();
     const nextId = db.inquiries.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+    const nowIso = new Date().toISOString().replace('T', ' ').slice(0, 19);
     const inquiry: Inquiry = {
       id: nextId,
       ...payload,
-      created_at: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      status: 'new',
+      notes: '',
+      created_at: nowIso,
+      updated_at: nowIso,
     };
     db.inquiries.unshift(inquiry);
     writeLocalDb(db);
@@ -684,6 +1248,60 @@ async function createInquiryRecord(payload: Omit<Inquiry, 'id' | 'created_at'>):
     throw new Error(`Failed to save inquiry in Supabase: ${error?.message || 'Unknown error'}`);
   }
   return normalizeInquiryRow(data as Record<string, unknown>);
+}
+
+async function updateInquiryRecord(
+  pk: number,
+  updates: { status?: InquiryStatus; notes?: string }
+): Promise<Inquiry | null> {
+  const nowIso = new Date().toISOString();
+  if (!supabase) {
+    const db = readLocalDb();
+    const idx = db.inquiries.findIndex((inq) => inq.id === pk);
+    if (idx === -1) return null;
+    const current = db.inquiries[idx];
+    const next: Inquiry = {
+      ...current,
+      status: updates.status !== undefined ? updates.status : normalizeInquiryStatus(current.status),
+      notes: updates.notes !== undefined ? updates.notes : normalizeInquiryNotes(current.notes),
+      updated_at: nowIso,
+    };
+    db.inquiries[idx] = next;
+    writeLocalDb(db);
+    return next;
+  }
+
+  const patch: Record<string, unknown> = { updated_at: nowIso };
+  if (updates.status !== undefined) patch.status = updates.status;
+  if (updates.notes !== undefined) patch.notes = updates.notes;
+
+  const { data, error } = await supabase.from('inquiries').update(patch).eq('id', pk).select('*').maybeSingle();
+  if (!error) {
+    if (!data) return null;
+    return normalizeInquiryRow(data as Record<string, unknown>);
+  }
+
+  if (!isMissingInquiryColumnError(error)) {
+    throw new Error(`Failed to update inquiry in Supabase: ${error.message}`);
+  }
+
+  // Fallback when Supabase `inquiries` table does not yet have status/notes/updated_at columns
+  const { data: existing, error: fetchErr } = await supabase.from('inquiries').select('*').eq('id', pk).maybeSingle();
+  if (fetchErr) {
+    throw new Error(`Failed to read inquiry from Supabase: ${fetchErr.message}`);
+  }
+  if (!existing) return null;
+
+  const metaMap = readLeadMetaMap();
+  const prev = metaMap[String(pk)];
+  const nextMeta: LeadMetaEntry = {
+    status: updates.status !== undefined ? updates.status : prev?.status || 'new',
+    notes: updates.notes !== undefined ? updates.notes : prev?.notes || '',
+    updated_at: nowIso,
+  };
+  metaMap[String(pk)] = nextMeta;
+  writeLeadMetaMap(metaMap);
+  return normalizeInquiryRow(existing as Record<string, unknown>, nextMeta);
 }
 
 async function deleteInquiryRecord(pk: number): Promise<boolean> {
@@ -699,6 +1317,11 @@ async function deleteInquiryRecord(pk: number): Promise<boolean> {
   const { data, error } = await supabase.from('inquiries').delete().eq('id', pk).select('id');
   if (error) {
     throw new Error(`Failed to delete inquiry in Supabase: ${error.message}`);
+  }
+  const metaMap = readLeadMetaMap();
+  if (Object.prototype.hasOwnProperty.call(metaMap, String(pk))) {
+    delete metaMap[String(pk)];
+    writeLeadMetaMap(metaMap);
   }
   return Array.isArray(data) && data.length > 0;
 }
@@ -1304,20 +1927,72 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.post('/api/track/event', (req: Request, res: Response) => {
+    const ipHash = getVisitorHash(req);
+    const now = Date.now();
+    const bucket = analyticsRateMap.get(ipHash);
+    if (bucket && bucket.resetAt > now) {
+      if (bucket.count >= 60) {
+        res.status(204).end();
+        return;
+      }
+      bucket.count += 1;
+    } else {
+      analyticsRateMap.set(ipHash, { count: 1, resetAt: now + 60_000 });
+      if (analyticsRateMap.size > 1000) {
+        for (const [k, v] of analyticsRateMap.entries()) {
+          if (v.resetAt <= now) analyticsRateMap.delete(k);
+        }
+      }
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const evType = body.type === 'click' ? 'click' : body.type === 'pageview' ? 'pageview' : null;
+    if (!evType) {
+      res.status(204).end();
+      return;
+    }
+    recordAnalyticsEvent(req, {
+      type: evType,
+      path: String(body.path ?? '/'),
+      label: String(body.label ?? ''),
+    });
+    res.status(204).end();
+  });
+
   app.post('/api/contact', async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const topic = String(req.body?.topic ?? '').trim();
-      const subject = String(req.body?.subject ?? '').trim();
-      const name = String(req.body?.name ?? '').trim();
-      const email = String(req.body?.email ?? '').trim();
-      const message = String(req.body?.message ?? '').trim();
+      const topic = String(req.body?.topic ?? '').trim().slice(0, 120);
+      const subject = String(req.body?.subject ?? '').trim().slice(0, 220);
+      const name = String(req.body?.name ?? '').trim().slice(0, 140);
+      const email = String(req.body?.email ?? '').trim().slice(0, 180);
+      const message = String(req.body?.message ?? '').trim().slice(0, 6000);
 
       if (!name || !email || !message) {
         res.status(400).json({ error: 'Name, email, and message are required.' });
         return;
       }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ error: 'Please provide a valid email address.' });
+        return;
+      }
 
       const inquiry = await createInquiryRecord({ topic, subject, name, email, message });
+      const formType = classifySubmissionType(topic, subject);
+      const countryInfo = getCountryInfo(req);
+      const sourcePath =
+        formType === 'Careers' ? '/careers' : formType === 'Contact Form' ? '/contact' : String(req.body?.path || '/');
+
+      recordAnalyticsEvent(req, {
+        type: 'form_submit',
+        path: sourcePath,
+        label: formType,
+        formType,
+      });
+
+      // Silently forward submission to the configured server-side inbox (e.g. brinotech@gmail.com)
+      void sendLeadNotificationEmail(inquiry, formType, countryInfo.name);
+
       res.status(201).json({ success: true, message: 'Your message was sent successfully.', inquiry });
     } catch (err) {
       next(err);
@@ -1658,9 +2333,66 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.get('/api/admin/analytics', requireAdminApi, (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(buildAnalyticsSummary());
+  });
+
+  app.delete('/api/admin/analytics/reset', requireAdminApi, (_req: Request, res: Response) => {
+    writeAnalyticsStore(createEmptyAnalyticsStore());
+    res.json(buildAnalyticsSummary());
+  });
+
   app.get('/api/inquiries', requireAdminApi, async (_req: Request, res: Response, next: NextFunction) => {
     try {
       res.json(await listInquiries());
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch('/api/admin/inquiries/:pk', requireAdminApi, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const pk = parsePositiveInt(req.params.pk);
+      if (!pk) {
+        res.status(400).json({ error: 'Invalid inquiry id' });
+        return;
+      }
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const updates: { status?: InquiryStatus; notes?: string } = {};
+
+      if (body.status !== undefined) {
+        const candidate = String(body.status).trim().toLowerCase() as InquiryStatus;
+        if (!VALID_INQUIRY_STATUSES.has(candidate)) {
+          res.status(400).json({ error: 'Invalid lead status. Allowed: new, contacted, qualified, won, archived.' });
+          return;
+        }
+        updates.status = candidate;
+      }
+
+      if (body.notes !== undefined) {
+        if (typeof body.notes !== 'string') {
+          res.status(400).json({ error: 'Notes must be text.' });
+          return;
+        }
+        if (body.notes.length > 2000) {
+          res.status(400).json({ error: 'Notes cannot exceed 2000 characters.' });
+          return;
+        }
+        updates.notes = body.notes;
+      }
+
+      if (updates.status === undefined && updates.notes === undefined) {
+        res.status(400).json({ error: 'Provide status or notes to update.' });
+        return;
+      }
+
+      const updated = await updateInquiryRecord(pk, updates);
+      if (!updated) {
+        res.status(404).json({ error: 'Inquiry not found' });
+        return;
+      }
+      res.json({ inquiry: updated, inquiries: await listInquiries() });
     } catch (err) {
       next(err);
     }

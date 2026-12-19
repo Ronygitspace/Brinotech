@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Lock, X } from 'lucide-react';
+import { Calendar, Clock, Lock, X } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from './ui/ActionButton';
 
@@ -115,8 +115,56 @@ const SCOPE_MATRIX: Record<
 
 const TRACKS = Object.keys(SCOPE_MATRIX);
 
+const CALL_TIME_SLOTS = ['09:30', '11:00', '13:30', '15:00', '16:30', '18:00'];
+
+const TIMEZONE_OPTIONS = [
+  'America/New_York',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Berlin',
+  'Asia/Dubai',
+  'Asia/Singapore',
+  'Asia/Dhaka',
+  'Australia/Sydney',
+  'UTC',
+];
+
+function getNextBusinessDays(count = 5): Array<{ value: string; label: string; dayShort: string; dateNum: string }> {
+  const days: Array<{ value: string; label: string; dayShort: string; dateNum: string }> = [];
+  const cursor = new Date();
+  cursor.setDate(cursor.getDate() + 1);
+  while (days.length < count) {
+    const dow = cursor.getDay();
+    if (dow !== 0 && dow !== 6) {
+      const value = cursor.toISOString().slice(0, 10);
+      const dayShort = cursor.toLocaleDateString('en-US', { weekday: 'short' });
+      const dateNum = cursor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      days.push({ value, label: `${dayShort}, ${dateNum}`, dayShort, dateNum });
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
+function getDefaultTimezone(): string {
+  try {
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (detected && TIMEZONE_OPTIONS.includes(detected)) return detected;
+    if (detected) return detected;
+  } catch {
+    // ignore
+  }
+  return 'America/New_York';
+}
+
 export function ScopeEstimateModal() {
   const { estimateOpen, estimatePreset, closeEstimateModal, siteSettings, submitInquiryWithOfflineSupport } = useSite();
+  const businessDays = useMemo(() => getNextBusinessDays(5), []);
+  const timezoneChoices = useMemo(() => {
+    const detected = getDefaultTimezone();
+    return TIMEZONE_OPTIONS.includes(detected) ? TIMEZONE_OPTIONS : [detected, ...TIMEZONE_OPTIONS];
+  }, []);
+
   const [track, setTrack] = useState('Web Engineering');
   const [scale, setScale] = useState<ScaleKey>('mvp');
   const [pace, setPace] = useState<PaceKey>('standard');
@@ -124,6 +172,10 @@ export function ScopeEstimateModal() {
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [message, setMessage] = useState('');
+  const [wantCall, setWantCall] = useState(false);
+  const [callDate, setCallDate] = useState(businessDays[0]?.value || '');
+  const [callSlot, setCallSlot] = useState(CALL_TIME_SLOTS[1]);
+  const [callTimezone, setCallTimezone] = useState(() => getDefaultTimezone());
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -132,7 +184,10 @@ export function ScopeEstimateModal() {
     setStatus(null);
     const matched = TRACKS.find((t) => t.toLowerCase() === estimatePreset.toLowerCase());
     setTrack(matched || 'Web Engineering');
-  }, [estimateOpen, estimatePreset]);
+    if (!callDate && businessDays[0]?.value) {
+      setCallDate(businessDays[0].value);
+    }
+  }, [estimateOpen, estimatePreset, businessDays, callDate]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -161,10 +216,17 @@ export function ScopeEstimateModal() {
     setSubmitting(true);
     setStatus(null);
     try {
+      const selectedDayLabel = businessDays.find((d) => d.value === callDate)?.label || callDate;
+      const callSummary = wantCall && callDate && callSlot ? `${selectedDayLabel} at ${callSlot} (${callTimezone})` : '';
       const subjectLine = `${
         estimatePreset.toLowerCase().includes('blueprint') ? 'Free 5-Day Blueprint' : 'Scope Estimate'
-      }: ${track} (${scale.toUpperCase()}, ${pace}, ${activeData.budget})`;
-      const fullMessage = (company.trim() ? `Company / Phone: ${company.trim()}\n\n` : '') + message.trim();
+      }: ${track} (${scale.toUpperCase()}, ${pace}, ${activeData.budget})${
+        callSummary ? ` · Discovery Call: ${callSummary}` : ''
+      }`;
+      const metaLines: string[] = [];
+      if (company.trim()) metaLines.push(`Company / Phone: ${company.trim()}`);
+      if (callSummary) metaLines.push(`Requested 30-Min Discovery Call: ${callSummary}`);
+      const fullMessage = (metaLines.length > 0 ? `${metaLines.join('\n')}\n\n` : '') + message.trim();
 
       const result = await submitInquiryWithOfflineSupport({
         topic: track,
@@ -177,12 +239,15 @@ export function ScopeEstimateModal() {
         type: 'success',
         text: result.queuedOffline
           ? result.message
-          : 'Brief received! Our senior architect team will reply within 1 business day.',
+          : callSummary
+            ? `Brief received! We logged your requested discovery call for ${callSummary} and will confirm by email within 1 business day.`
+            : 'Brief received! Our senior architect team will reply within 1 business day.',
       });
       setName('');
       setEmail('');
       setCompany('');
       setMessage('');
+      setWantCall(false);
     } catch {
       setStatus({
         type: 'error',
@@ -431,9 +496,127 @@ export function ScopeEstimateModal() {
                     />
                   </div>
 
+                  {/* Optional Discovery Call Booking Request */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4">
+                    <label className="flex items-start gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={wantCall}
+                        onChange={(e) => setWantCall(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0f172a] accent-[#0f172a] cursor-pointer"
+                      />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-900">
+                          <Calendar className="w-3.5 h-3.5 text-[#d97706] shrink-0" aria-hidden="true" />
+                          Request a 30-Min Discovery Call Slot
+                        </span>
+                        <span className="block text-[11px] sm:text-xs text-slate-600 mt-0.5">
+                          Optional — pick a preferred weekday and time; an architect confirms by email.
+                        </span>
+                      </span>
+                    </label>
+
+                    <AnimatePresence initial={false}>
+                      {wantCall && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pt-3.5 mt-3.5 border-t border-slate-200 space-y-3">
+                            <div>
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                  Preferred Day
+                                </span>
+                                <label htmlFor="est-call-tz" className="sr-only">
+                                  Timezone
+                                </label>
+                                <select
+                                  id="est-call-tz"
+                                  value={callTimezone}
+                                  onChange={(e) => setCallTimezone(e.target.value)}
+                                  className="h-7 rounded-md border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 focus:border-[#fbac3b]"
+                                >
+                                  {timezoneChoices.map((tz) => (
+                                    <option key={tz} value={tz}>
+                                      {tz.replace(/_/g, ' ')}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div className="grid grid-cols-5 gap-1.5">
+                                {businessDays.map((day) => {
+                                  const selected = callDate === day.value;
+                                  return (
+                                    <button
+                                      key={day.value}
+                                      type="button"
+                                      onClick={() => setCallDate(day.value)}
+                                      aria-pressed={selected}
+                                      className={`min-h-[44px] rounded-lg border px-1.5 py-1.5 text-center transition-colors cursor-pointer ${
+                                        selected
+                                          ? 'bg-[#0f172a] border-[#0f172a] text-white'
+                                          : 'bg-white border-slate-200 text-slate-800 hover:border-[#fbac3b]'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`block text-[10px] font-bold uppercase leading-none mb-0.5 ${
+                                          selected ? 'text-[#fbac3b]' : 'text-slate-500'
+                                        }`}
+                                      >
+                                        {day.dayShort}
+                                      </span>
+                                      <span className="block text-[11px] font-bold tabular-nums whitespace-nowrap">
+                                        {day.dateNum}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div>
+                              <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                <Clock className="w-3 h-3 text-[#d97706]" aria-hidden="true" />
+                                Preferred Time ({callTimezone.replace(/_/g, ' ')})
+                              </span>
+                              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                                {CALL_TIME_SLOTS.map((slot) => {
+                                  const selected = callSlot === slot;
+                                  return (
+                                    <button
+                                      key={slot}
+                                      type="button"
+                                      onClick={() => setCallSlot(slot)}
+                                      aria-pressed={selected}
+                                      className={`min-h-[40px] rounded-lg border text-xs font-bold tabular-nums whitespace-nowrap transition-colors cursor-pointer ${
+                                        selected
+                                          ? 'bg-[#fbac3b] border-[#fbac3b] text-[#0f172a]'
+                                          : 'bg-white border-slate-200 text-slate-800 hover:border-[#fbac3b]'
+                                      }`}
+                                    >
+                                      {slot}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
                   <div className="pt-2 mt-auto flex flex-wrap items-center justify-between gap-4">
                     <ActionButton type="submit" variant="primary" size="md" showArrow disabled={submitting}>
-                      {submitting ? 'Submitting Brief...' : 'Request 48h Estimate'}
+                      {submitting
+                        ? 'Submitting Brief...'
+                        : wantCall
+                          ? 'Request Estimate & Call'
+                          : 'Request 48h Estimate'}
                     </ActionButton>
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 whitespace-nowrap">
                       <Lock className="w-3.5 h-3.5" aria-hidden="true" />

@@ -17,6 +17,7 @@ import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
 import { AnimatedCounter, Reveal, SmartImage } from '../components/ui/MotionPrimitives';
 import { ProjectCard } from '../components/ProjectCard';
+import { ClientTestimonialsCarousel } from '../components/ClientTestimonialsCarousel';
 
 export function HomePage() {
   const { banners, projects, navigate, openEstimateModal } = useSite();
@@ -462,65 +463,8 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Client Endorsements */}
-      <section className="py-12 sm:py-16 lg:py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="max-w-2xl mb-9 sm:mb-12">
-            <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#d97706] mb-2">
-              Client Endorsements
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
-              What Our Partners Say
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 mb-0">
-              Long-term partnerships built on dependable delivery, transparent communication, and software that holds up in production.
-            </p>
-          </Reveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
-            {[
-              {
-                quote:
-                  'Working with Brinotech was a smooth and dependable experience. Their professionalism, adherence to milestones, and ability to translate requirements into production code make them a standout engineering partner.',
-                initials: 'AM',
-                name: 'Anis Majumdar',
-                role: 'Project Manager, BUET',
-              },
-              {
-                quote:
-                  'Brinotech understood our platform requirements accurately from day one. Their technical depth, UI craft, and commitment to handing over every milestone on schedule exceeded expectations.',
-                initials: 'MY',
-                name: 'Md. Yeasin',
-                role: 'Managing Director, Inside Shop',
-              },
-              {
-                quote:
-                  'Partnering with Brinotech to build our industrial business platform was effortless and reliable. Their team delivered a polished, fast website that directly supported our commercial growth.',
-                initials: 'RI',
-                name: 'Md. Rabiul Islam',
-                role: 'Fast Trading & Engineering BD',
-              },
-            ].map((t, idx) => (
-              <Reveal key={t.name} delay={idx * 0.08} className={idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''}>
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 h-full flex flex-col justify-between">
-                  <p className="text-sm sm:text-base text-slate-700 leading-relaxed mb-6">
-                    &ldquo;{t.quote}&rdquo;
-                  </p>
-                  <div className="flex items-center gap-3.5 pt-4 border-t border-slate-100">
-                    <div className="w-11 h-11 rounded-full bg-slate-900 text-[#fbac3b] font-[var(--font-display)] font-bold text-sm flex items-center justify-center shrink-0">
-                      {t.initials}
-                    </div>
-                    <div>
-                      <h6 className="text-sm font-bold text-slate-900 mb-0">{t.name}</h6>
-                      <span className="text-xs text-slate-500">{t.role}</span>
-                    </div>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Client Endorsements Carousel */}
+      <ClientTestimonialsCarousel />
     </div>
   );
 }

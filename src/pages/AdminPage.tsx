@@ -1,25 +1,31 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  BarChart3,
   Briefcase,
+  Check,
+  Download,
+  Globe,
   Image as ImageIcon,
   LogOut,
   Mail,
   MapPin,
+  MousePointerClick,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
-import type { BannerPageKey, Inquiry, Project } from '../types';
+import type { AnalyticsSummary, BannerPageKey, Inquiry, InquiryStatus, Project } from '../types';
 import { resolveMediaUrl } from '../types';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
 import { PageBanner, SmartImage } from '../components/ui/MotionPrimitives';
 
-type AdminTab = 'projects' | 'banners' | 'settings' | 'inquiries';
+type AdminTab = 'analytics' | 'projects' | 'banners' | 'settings' | 'inquiries';
 
 const BANNER_META: Array<{ key: BannerPageKey; label: string; route: string }> = [
   { key: 'home', label: 'Home Hero Banner', route: '/' },
@@ -31,14 +37,35 @@ const BANNER_META: Array<{ key: BannerPageKey; label: string; route: string }> =
   { key: 'legal', label: 'Terms, Privacy & Admin', route: '/terms-and-conditions' },
 ];
 
+const LEAD_STATUS_OPTIONS: Array<{ value: InquiryStatus; label: string; badgeClass: string }> = [
+  { value: 'new', label: 'New', badgeClass: 'bg-amber-50 text-amber-900 border-amber-300' },
+  { value: 'contacted', label: 'Contacted', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300' },
+  { value: 'qualified', label: 'Qualified', badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-300' },
+  { value: 'won', label: 'Won', badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300' },
+  { value: 'archived', label: 'Archived', badgeClass: 'bg-slate-100 text-slate-700 border-slate-300' },
+];
+
+function csvCell(raw: unknown): string {
+  const str = String(raw ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const safe = /^[=+\-@\t]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function AdminPage() {
   const { projects, setProjects, banners, setBanners, siteSettings, setSiteSettings, navigate } = useSite();
 
   const [sessionLoading, setSessionLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authMode, setAuthMode] = useState<'env' | 'claimed' | 'unclaimed'>('unclaimed');
-  const [activeTab, setActiveTab] = useState<AdminTab>('projects');
+  const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [inquiryFilter, setInquiryFilter] = useState<'all' | InquiryStatus>('all');
+  const [inquirySearch, setInquirySearch] = useState('');
+  const [noteDrafts, setNoteDrafts] = useState<Record<number, string>>({});
+  const [savingInquiryId, setSavingInquiryId] = useState<number | null>(null);
+  const [savedInquiryId, setSavedInquiryId] = useState<number | null>(null);
 
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -71,8 +98,9 @@ export function AdminPage() {
   const [editShotFiles, setEditShotFiles] = useState<FileList | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Banners URL state
+  // Banners URL & live preview state
   const [bannerUrlInputs, setBannerUrlInputs] = useState<Record<BannerPageKey, string>>(banners);
+  const [bannerPreviews, setBannerPreviews] = useState<Partial<Record<BannerPageKey, string>>>({});
   const [bannerBusyKey, setBannerBusyKey] = useState<BannerPageKey | null>(null);
 
   // Settings form state
@@ -97,12 +125,33 @@ export function AdminPage() {
     setSetLi(siteSettings.linkedinUrl);
   }, [siteSettings]);
 
+  async function loadAnalytics() {
+    setAnalyticsLoading(true);
+    try {
+      const res = await fetch('/api/admin/analytics', { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = (await res.json()) as AnalyticsSummary;
+        setAnalytics(data);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }
+
   async function loadInquiries() {
     try {
       const res = await fetch('/api/inquiries', { credentials: 'same-origin' });
       if (res.ok) {
         const list = (await res.json()) as Inquiry[];
-        setInquiries(Array.isArray(list) ? list : []);
+        const safeList = Array.isArray(list) ? list : [];
+        setInquiries(safeList);
+        const drafts: Record<number, string> = {};
+        safeList.forEach((inq) => {
+          drafts[inq.id] = inq.notes || '';
+        });
+        setNoteDrafts(drafts);
       }
     } catch {
       // ignore
@@ -119,6 +168,7 @@ export function AdminPage() {
         setAuthMode(d.authMode || 'unclaimed');
         if (d.isAuthenticated) {
           loadInquiries();
+          loadAnalytics();
         }
       })
       .catch(() => {})
@@ -139,6 +189,35 @@ export function AdminPage() {
         .includes(q)
     );
   }, [projects, searchQuery]);
+
+  const inquiryStatusCounts = useMemo(() => {
+    const counts: Record<'all' | InquiryStatus, number> = {
+      all: inquiries.length,
+      new: 0,
+      contacted: 0,
+      qualified: 0,
+      won: 0,
+      archived: 0,
+    };
+    inquiries.forEach((inq) => {
+      const st = (inq.status || 'new') as InquiryStatus;
+      if (st in counts) counts[st] += 1;
+      else counts.new += 1;
+    });
+    return counts;
+  }, [inquiries]);
+
+  const filteredInquiries = useMemo(() => {
+    const q = inquirySearch.trim().toLowerCase();
+    return inquiries.filter((inq) => {
+      const st = (inq.status || 'new') as InquiryStatus;
+      if (inquiryFilter !== 'all' && st !== inquiryFilter) return false;
+      if (!q) return true;
+      return `${inq.name} ${inq.email} ${inq.topic || ''} ${inq.subject || ''} ${inq.message || ''} ${inq.notes || ''}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [inquiries, inquiryFilter, inquirySearch]);
 
   async function handleClaimSetup(e: React.FormEvent) {
     e.preventDefault();
@@ -167,6 +246,7 @@ export function AdminPage() {
       setConfirmInput('');
       setNotice({ type: 'success', text: 'Admin access claimed and signed in.' });
       loadInquiries();
+      loadAnalytics();
     } catch (err) {
       setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Setup failed' });
     } finally {
@@ -190,6 +270,7 @@ export function AdminPage() {
       setIsAuthenticated(true);
       setPasswordInput('');
       loadInquiries();
+      loadAnalytics();
     } catch (err) {
       setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Sign-in failed' });
     } finally {
@@ -201,6 +282,7 @@ export function AdminPage() {
     await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
     setIsAuthenticated(false);
     setInquiries([]);
+    setAnalytics(null);
     setNotice({ type: 'success', text: 'Signed out of Admin Portal.' });
   }
 
@@ -323,6 +405,55 @@ export function AdminPage() {
     }
   }
 
+  function clearBannerPreview(key: BannerPageKey) {
+    setBannerPreviews((prev) => {
+      const oldUrl = prev[key];
+      if (oldUrl && oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function handleBannerFilePick(key: BannerPageKey, file: File | null) {
+    setBannerPreviews((prev) => {
+      const oldUrl = prev[key];
+      if (oldUrl && oldUrl.startsWith('blob:')) URL.revokeObjectURL(oldUrl);
+      const next = { ...prev };
+      if (file) {
+        next[key] = URL.createObjectURL(file);
+      } else {
+        delete next[key];
+      }
+      return next;
+    });
+  }
+
+  async function handleResetAnalytics() {
+    const key = 'analytics-reset';
+    if (armedDeleteId !== key) {
+      setArmedDeleteId(key);
+      window.setTimeout(() => setArmedDeleteId((curr) => (curr === key ? null : curr)), 3500);
+      return;
+    }
+    setArmedDeleteId(null);
+    setAnalyticsLoading(true);
+    try {
+      const res = await fetch('/api/admin/analytics/reset', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      if (res.ok) {
+        setAnalytics((await res.json()) as AnalyticsSummary);
+        setNotice({ type: 'success', text: 'Analytics counters reset.' });
+      }
+    } catch {
+      setNotice({ type: 'error', text: 'Could not reset analytics right now.' });
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }
+
   async function handleBannerSubmit(key: BannerPageKey, fileInput: HTMLInputElement | null) {
     setBannerBusyKey(key);
     setNotice(null);
@@ -343,6 +474,7 @@ export function AdminPage() {
       if (!res.ok) throw new Error(data.error || 'Banner update failed');
       if (data.banners) setBanners(data.banners);
       if (fileInput) fileInput.value = '';
+      clearBannerPreview(key);
       setNotice({ type: 'success', text: `Banner for "${key}" updated live.` });
     } catch (err) {
       setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Failed to update banner.' });
@@ -362,6 +494,7 @@ export function AdminPage() {
       const data = (await res.json()) as { banners?: typeof banners; error?: string };
       if (!res.ok) throw new Error(data.error || 'Reset failed');
       if (data.banners) setBanners(data.banners);
+      clearBannerPreview(key);
       setNotice({ type: 'success', text: `Banner for "${key}" restored to default.` });
     } catch (err) {
       setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Reset failed.' });
@@ -400,6 +533,72 @@ export function AdminPage() {
     } finally {
       setSavingSettings(false);
     }
+  }
+
+  async function handleUpdateInquiry(id: number, patch: { status?: InquiryStatus; notes?: string }) {
+    setSavingInquiryId(id);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/inquiries/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as { inquiries?: Inquiry[]; inquiry?: Inquiry; error?: string };
+      if (!res.ok) throw new Error(data.error || 'Update failed');
+      if (Array.isArray(data.inquiries)) {
+        setInquiries(data.inquiries);
+        if (patch.notes !== undefined) {
+          setNoteDrafts((prev) => ({ ...prev, [id]: patch.notes || '' }));
+        }
+      }
+      setSavedInquiryId(id);
+      window.setTimeout(() => setSavedInquiryId((curr) => (curr === id ? null : curr)), 2000);
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Failed to update lead.' });
+    } finally {
+      setSavingInquiryId(null);
+    }
+  }
+
+  function handleExportInquiriesCsv() {
+    const rows = filteredInquiries;
+    if (rows.length === 0) {
+      setNotice({ type: 'error', text: 'No inquiries available to export.' });
+      return;
+    }
+    const headers = ['ID', 'Date', 'Status', 'Track', 'Name', 'Email', 'Subject', 'Message', 'Internal Notes', 'Updated At'];
+    const csvLines = [
+      headers.map(csvCell).join(','),
+      ...rows.map((inq) =>
+        [
+          inq.id,
+          inq.created_at,
+          inq.status || 'new',
+          inq.topic || 'General',
+          inq.name,
+          inq.email,
+          inq.subject || 'Project Inquiry',
+          inq.message,
+          inq.notes || '',
+          inq.updated_at || '',
+        ]
+          .map(csvCell)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([`\uFEFF${csvLines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.download = `brinotech-leads-${inquiryFilter}-${stamp}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice({ type: 'success', text: `Exported ${rows.length} lead${rows.length === 1 ? '' : 's'} to CSV.` });
   }
 
   async function handleDeleteInquiry(id: number) {
@@ -553,15 +752,16 @@ export function AdminPage() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
-                  <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:flex sm:items-center sm:gap-3">
                     {[
+                      { label: 'Visits', val: analytics?.totalVisits ?? 0 },
                       { label: 'Portfolio', val: projects.length },
                       { label: 'Banners', val: BANNER_META.length },
                       { label: 'Inquiries', val: inquiries.length },
                     ].map((kpi) => (
                       <div
                         key={kpi.label}
-                        className="rounded-xl bg-white/5 border border-white/10 px-3 sm:px-4 py-2 sm:py-2.5 sm:min-w-[92px]"
+                        className="rounded-xl bg-white/5 border border-white/10 px-3 sm:px-4 py-2 sm:py-2.5 sm:min-w-[84px]"
                       >
                         <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                           {kpi.label}
@@ -584,6 +784,7 @@ export function AdminPage() {
                 aria-label="Admin sections"
               >
                 {[
+                  { id: 'analytics' as AdminTab, label: 'Analytics', icon: BarChart3 },
                   { id: 'projects' as AdminTab, label: `Portfolio (${projects.length})`, icon: Briefcase },
                   { id: 'banners' as AdminTab, label: `Banners (${BANNER_META.length})`, icon: ImageIcon },
                   { id: 'settings' as AdminTab, label: 'Contact & Office', icon: MapPin },
@@ -597,7 +798,10 @@ export function AdminPage() {
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => setActiveTab(t.id)}
+                      onClick={() => {
+                        setActiveTab(t.id);
+                        if (t.id === 'analytics') loadAnalytics();
+                      }}
                       className={`relative min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold inline-flex items-center justify-center md:justify-start gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap truncate ${
                         active ? 'text-[#fbac3b]' : 'text-slate-600 hover:text-slate-900'
                       }`}
@@ -617,6 +821,276 @@ export function AdminPage() {
                   );
                 })}
               </div>
+
+              {/* TAB 0: VISITOR ANALYTICS */}
+              {activeTab === 'analytics' && (
+                <div className="space-y-6">
+                  {/* Email Forwarding Status (Admin-only visibility) */}
+                  <div
+                    className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      analytics?.emailForwardingActive
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                        : 'bg-amber-50 border-amber-200 text-amber-950'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold mb-0.5">
+                        {analytics?.emailForwardingActive
+                          ? `Silent Form Email Forwarding Active (${analytics.emailTransport.toUpperCase()})`
+                          : 'Silent Form Email Forwarding Needs Server Mail Credentials'}
+                      </p>
+                      <p className="text-xs opacity-90 mb-0">
+                        {analytics?.emailForwardingActive
+                          ? 'Every Contact, Scope Estimate, Discovery Call, and Careers form silently emails your private notification inbox while the public site keeps showing info@brinotech.net.'
+                          : 'Forms and career applications are saved here right away. Add GMAIL_APP_PASSWORD (or RESEND_API_KEY) in your hosting environment variables to also deliver instant copies to your private Gmail inbox.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={loadAnalytics}
+                        disabled={analyticsLoading}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-lg bg-[#0f172a] text-white text-xs font-bold whitespace-nowrap hover:bg-[#1e293b] disabled:opacity-50 cursor-pointer"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${analyticsLoading ? 'animate-spin' : ''}`} />
+                        Refresh
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetAnalytics}
+                        className={`min-h-[38px] px-3.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
+                          armedDeleteId === 'analytics-reset'
+                            ? 'bg-red-700 border-red-700 text-white'
+                            : 'bg-white border-slate-300 text-slate-700 hover:border-red-400 hover:text-red-700'
+                        }`}
+                      >
+                        {armedDeleteId === 'analytics-reset' ? 'Confirm Reset?' : 'Reset Stats'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Top Metrics */}
+                  <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                    {[
+                      { label: 'Total Visits', val: analytics?.totalVisits ?? 0, icon: Globe },
+                      { label: 'Unique Visitors', val: analytics?.uniqueVisitors ?? 0, icon: Globe },
+                      { label: 'Page & CTA Clicks', val: analytics?.totalClicks ?? 0, icon: MousePointerClick },
+                      { label: 'Form Submissions', val: analytics?.totalSubmissions ?? 0, icon: Mail },
+                      { label: 'Conversion Rate', val: `${analytics?.conversionRate ?? 0}%`, icon: BarChart3 },
+                    ].map((stat) => {
+                      const StatIcon = stat.icon;
+                      return (
+                        <div
+                          key={stat.label}
+                          className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-slate-500">
+                            <span className="text-[11px] font-bold uppercase tracking-wider">{stat.label}</span>
+                            <StatIcon className="w-4 h-4 text-[#d97706] shrink-0" aria-hidden="true" />
+                          </div>
+                          <strong className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
+                            {stat.val}
+                          </strong>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* 14-Day Activity Chart */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                      <div>
+                        <h3 className="text-lg font-bold text-slate-900 mb-0.5">Last 14 Days Visits Trend</h3>
+                        <p className="text-xs text-slate-500 mb-0">
+                          Daily pageviews across public pages (admin visits and crawlers excluded).
+                        </p>
+                      </div>
+                    </div>
+                    {(() => {
+                      const daily = analytics?.daily || [];
+                      const maxVisits = Math.max(1, ...daily.map((d) => d.visits));
+                      return (
+                        <div className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-1 sm:gap-2 items-end h-40 pt-4">
+                          {daily.map((d) => {
+                            const pct = Math.max(d.visits > 0 ? 8 : 2, Math.round((d.visits / maxVisits) * 100));
+                            return (
+                              <div key={d.date} className="flex flex-col items-center gap-1.5 h-full justify-end group">
+                                <span className="text-[10px] font-bold text-slate-600 tabular-nums opacity-0 group-hover:opacity-100 transition-opacity">
+                                  {d.visits}
+                                </span>
+                                <div
+                                  title={`${d.date}: ${d.visits} visits, ${d.clicks} clicks, ${d.submissions} submissions`}
+                                  className={`w-full rounded-t-md transition-all ${
+                                    d.visits > 0 ? 'bg-[#0f172a] group-hover:bg-[#fbac3b]' : 'bg-slate-100'
+                                  }`}
+                                  style={{ height: `${pct}%` }}
+                                />
+                                <span className="text-[9px] sm:text-[10px] font-medium text-slate-500 tabular-nums">
+                                  {d.date.slice(5)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Countries & Form Breakdown */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-7">
+                      <h3 className="text-lg font-bold text-slate-900 mb-1">Visitors by Country</h3>
+                      <p className="text-xs text-slate-500 mb-4">
+                        Detected from CDN/proxy geo headers (no raw IP addresses are stored).
+                      </p>
+                      {!analytics || analytics.countries.length === 0 ? (
+                        <p className="text-sm text-slate-500 mb-0">No country visit data recorded yet.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {analytics.countries.map((c) => (
+                            <div key={c.code} className="space-y-1">
+                              <div className="flex items-center justify-between gap-3 text-sm">
+                                <span className="font-bold text-slate-900 truncate">{c.country}</span>
+                                <span className="text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                                  <strong className="text-slate-900">{c.visits}</strong> visits · {c.clicks} clicks ·{' '}
+                                  <strong className="text-emerald-700">{c.submissions}</strong> forms ({c.sharePct}%)
+                                </span>
+                              </div>
+                              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className="h-full bg-[#fbac3b] rounded-full"
+                                  style={{ width: `${Math.max(4, c.sharePct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-7">
+                      <h3 className="text-lg font-bold text-slate-900 mb-1">Form Submissions by Type</h3>
+                      <p className="text-xs text-slate-500 mb-4">
+                        Contact briefs, scope estimates, discovery calls, and career applications.
+                      </p>
+                      {!analytics || analytics.formBreakdown.length === 0 ? (
+                        <p className="text-sm text-slate-500 mb-0">No form submissions tracked yet.</p>
+                      ) : (
+                        <div className="divide-y divide-slate-100">
+                          {analytics.formBreakdown.map((f) => (
+                            <div key={f.formType} className="py-2.5 flex items-center justify-between text-sm">
+                              <span className="font-semibold text-slate-800">{f.formType}</span>
+                              <span className="font-extrabold text-slate-900 tabular-nums">{f.count}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Top Pages & Top Clicked Buttons/Links */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7">
+                      <h3 className="text-lg font-bold text-slate-900 mb-4">Most Visited Pages</h3>
+                      {!analytics || analytics.pages.length === 0 ? (
+                        <p className="text-sm text-slate-500 mb-0">No page views recorded yet.</p>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-sm">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                                <th className="py-2 pr-3">Page</th>
+                                <th className="py-2 px-2 text-right">Visits</th>
+                                <th className="py-2 px-2 text-right">Clicks</th>
+                                <th className="py-2 pl-2 text-right">Forms</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {analytics.pages.map((p) => (
+                                <tr key={p.path}>
+                                  <td className="py-2.5 pr-3 font-mono text-xs text-slate-800 truncate max-w-[200px]">
+                                    {p.path}
+                                  </td>
+                                  <td className="py-2.5 px-2 text-right font-bold tabular-nums">{p.visits}</td>
+                                  <td className="py-2.5 px-2 text-right text-slate-600 tabular-nums">{p.clicks}</td>
+                                  <td className="py-2.5 pl-2 text-right text-emerald-700 font-semibold tabular-nums">
+                                    {p.submissions}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7">
+                      <h3 className="text-lg font-bold text-slate-900 mb-4">Most Clicked Links &amp; Buttons</h3>
+                      {!analytics || analytics.topClicks.length === 0 ? (
+                        <p className="text-sm text-slate-500 mb-0">No button or link clicks recorded yet.</p>
+                      ) : (
+                        <div className="divide-y divide-slate-100">
+                          {analytics.topClicks.map((c) => (
+                            <div key={c.label} className="py-2.5 flex items-center justify-between gap-3 text-sm">
+                              <span className="text-slate-800 font-medium truncate">{c.label}</span>
+                              <span className="font-bold text-slate-900 tabular-nums shrink-0">{c.count}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Recent Activity Log */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7">
+                    <h3 className="text-lg font-bold text-slate-900 mb-4">Recent Visitor Activity</h3>
+                    {!analytics || analytics.recentEvents.length === 0 ? (
+                      <p className="text-sm text-slate-500 mb-0">Recent visits, clicks, and submissions will appear here live.</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                              <th className="py-2 pr-3">Time</th>
+                              <th className="py-2 px-2">Event</th>
+                              <th className="py-2 px-2">Page</th>
+                              <th className="py-2 px-2">Action / Label</th>
+                              <th className="py-2 pl-2">Country</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {analytics.recentEvents.map((ev, i) => (
+                              <tr key={`${ev.ts}-${i}`}>
+                                <td className="py-2 pr-3 font-mono text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
+                                  {ev.ts.replace('T', ' ').slice(5, 19)}
+                                </td>
+                                <td className="py-2 px-2 whitespace-nowrap">
+                                  <span
+                                    className={`inline-block px-2 py-0.5 rounded border text-[11px] font-bold ${
+                                      ev.type === 'form_submit'
+                                        ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                                        : ev.type === 'click'
+                                          ? 'bg-amber-50 text-amber-900 border-amber-200'
+                                          : 'bg-slate-100 text-slate-700 border-slate-200'
+                                    }`}
+                                  >
+                                    {ev.type === 'form_submit' ? 'Form' : ev.type === 'click' ? 'Click' : 'Visit'}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-2 font-mono text-xs text-slate-700">{ev.path}</td>
+                                <td className="py-2 px-2 text-slate-800 max-w-[220px] truncate">
+                                  {ev.formType || ev.label}
+                                </td>
+                                <td className="py-2 pl-2 text-slate-600 whitespace-nowrap">{ev.country}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* TAB 1: PORTFOLIO PROJECTS */}
               {activeTab === 'projects' && (
@@ -906,17 +1380,28 @@ export function AdminPage() {
                     {BANNER_META.map((item) => {
                       let fileRef: HTMLInputElement | null = null;
                       const busy = bannerBusyKey === item.key;
+                      const previewSrc = bannerPreviews[item.key] || banners[item.key];
+                      const hasUnsavedPreview = Boolean(bannerPreviews[item.key]);
                       return (
                         <div
                           key={item.key}
                           className="rounded-xl border border-slate-200 overflow-hidden bg-white flex flex-col"
                         >
-                          <div className="aspect-video bg-slate-900 border-b border-slate-200 overflow-hidden">
-                            <SmartImage
-                              src={banners[item.key]}
-                              alt={item.label}
-                              className="w-full h-full object-cover"
-                            />
+                          <div className="relative aspect-video bg-slate-900 border-b border-slate-200 overflow-hidden">
+                            {hasUnsavedPreview ? (
+                              <img src={previewSrc} alt={`${item.label} preview`} className="w-full h-full object-cover" />
+                            ) : (
+                              <SmartImage
+                                src={previewSrc}
+                                alt={item.label}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                            {hasUnsavedPreview && (
+                              <span className="absolute top-2 right-2 bg-[#fbac3b] text-[#0f172a] text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded">
+                                Unsaved Preview
+                              </span>
+                            )}
                           </div>
                           <div className="p-4 flex-1 flex flex-col">
                             <h5 className="text-base font-bold text-slate-900 mb-0.5">{item.label}</h5>
@@ -933,6 +1418,7 @@ export function AdminPage() {
                                   }}
                                   type="file"
                                   accept="image/*"
+                                  onChange={(e) => handleBannerFilePick(item.key, e.target.files?.[0] || null)}
                                   className="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded file:border-0 file:bg-slate-100 file:font-semibold"
                                 />
                               </div>
@@ -1096,61 +1582,192 @@ export function AdminPage() {
 
               {/* TAB 4: INQUIRIES */}
               {activeTab === 'inquiries' && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8">
-                  <h3 className="text-xl font-bold text-slate-900 mb-4">
-                    Client Inquiries &amp; Scope Briefs ({inquiries.length})
-                  </h3>
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                      <h3 className="text-xl font-bold text-slate-900 mb-0.5">
+                        Client Inquiries &amp; Scope Briefs ({inquiries.length})
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-500 mb-0">
+                        Track lead stages, save internal architect notes, and export filtered records to CSV.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleExportInquiriesCsv}
+                      disabled={filteredInquiries.length === 0}
+                      className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-lg bg-[#0f172a] text-white text-xs font-bold whitespace-nowrap hover:bg-[#1e293b] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      Export CSV ({filteredInquiries.length})
+                    </button>
+                  </div>
+
+                  {/* Filter Tabs & Search */}
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+                    <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter leads by status">
+                      {([{ value: 'all' as const, label: 'All' }, ...LEAD_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]).map((tab) => {
+                        const active = inquiryFilter === tab.value;
+                        const count = inquiryStatusCounts[tab.value];
+                        return (
+                          <button
+                            key={tab.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setInquiryFilter(tab.value)}
+                            className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer border ${
+                              active
+                                ? 'bg-[#fbac3b] border-[#fbac3b] text-[#0f172a]'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400'
+                            }`}
+                          >
+                            {tab.label} <span className="tabular-nums opacity-75">({count})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="relative w-full lg:w-72">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                      <input
+                        type="search"
+                        value={inquirySearch}
+                        onChange={(e) => setInquirySearch(e.target.value)}
+                        placeholder="Search leads, emails, notes..."
+                        aria-label="Search inquiries"
+                        className="w-full h-10 rounded-lg border border-slate-300 pl-9 pr-3 text-sm text-slate-900 focus:border-[#fbac3b]"
+                      />
+                    </div>
+                  </div>
+
                   {inquiries.length === 0 ? (
                     <p className="text-sm text-slate-500 mb-0">No contact inquiries or scope briefs submitted yet.</p>
+                  ) : filteredInquiries.length === 0 ? (
+                    <p className="text-sm text-slate-500 mb-0">No leads match the selected status or search term.</p>
                   ) : (
-                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                      <table className="w-full text-left border-collapse text-sm">
-                        <thead>
-                          <tr className="bg-[#0f172a] text-white text-xs uppercase tracking-wider">
-                            <th className="py-3 px-4">Date</th>
-                            <th className="py-3 px-4">Track</th>
-                            <th className="py-3 px-4">Client</th>
-                            <th className="py-3 px-4">Subject &amp; Brief</th>
-                            <th className="py-3 px-4 text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200">
-                          {inquiries.map((inq) => {
-                            const isArmed = armedDeleteId === `inq-${inq.id}`;
-                            return (
-                              <tr key={inq.id} className="hover:bg-slate-50">
-                                <td className="py-3 px-4 font-mono text-xs text-slate-500 whitespace-nowrap tabular-nums">
-                                  {inq.created_at}
-                                </td>
-                                <td className="py-3 px-4 font-medium text-slate-800">{inq.topic || 'General'}</td>
-                                <td className="py-3 px-4">
-                                  <div className="font-bold text-slate-900">{inq.name}</div>
-                                  <div className="text-xs text-slate-500">{inq.email}</div>
-                                </td>
-                                <td className="py-3 px-4 max-w-md">
-                                  <div className="font-bold text-slate-900 mb-1">
+                    <div className="space-y-4">
+                      {filteredInquiries.map((inq) => {
+                        const isArmed = armedDeleteId === `inq-${inq.id}`;
+                        const currentStatus = (inq.status || 'new') as InquiryStatus;
+                        const statusMeta = LEAD_STATUS_OPTIONS.find((o) => o.value === currentStatus) || LEAD_STATUS_OPTIONS[0];
+                        const draftNote = noteDrafts[inq.id] !== undefined ? noteDrafts[inq.id] : inq.notes || '';
+                        const isNoteDirty = draftNote !== (inq.notes || '');
+                        const isBusy = savingInquiryId === inq.id;
+                        const justSaved = savedInquiryId === inq.id;
+
+                        return (
+                          <article
+                            key={inq.id}
+                            className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5 hover:border-slate-300 transition-colors"
+                          >
+                            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                              <div className="min-w-0 flex-1 space-y-2">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                  <span className="font-mono text-slate-500 tabular-nums">{inq.created_at}</span>
+                                  <span className="font-bold text-slate-800">{inq.topic || 'General'}</span>
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold ${statusMeta.badgeClass}`}>
+                                    {statusMeta.label}
+                                  </span>
+                                </div>
+
+                                <div>
+                                  <h4 className="text-base font-bold text-slate-900 mb-0.5">
                                     {inq.subject || 'Project Inquiry'}
-                                  </div>
-                                  <div className="text-xs text-slate-600 whitespace-pre-line">{inq.message}</div>
-                                </td>
-                                <td className="py-3 px-4 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteInquiry(inq.id)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                                      isArmed
-                                        ? 'bg-red-700 text-white'
-                                        : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white'
-                                    }`}
+                                  </h4>
+                                  <p className="text-sm text-slate-700 mb-0">
+                                    <strong className="font-semibold text-slate-900">{inq.name}</strong>
+                                    {' · '}
+                                    <a
+                                      href={`mailto:${inq.email}`}
+                                      className="text-[#0f172a] underline decoration-[#fbac3b] underline-offset-2 hover:text-[#d97706]"
+                                    >
+                                      {inq.email}
+                                    </a>
+                                  </p>
+                                </div>
+
+                                <div className="rounded-lg bg-white border border-slate-200 p-3 text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">
+                                  {inq.message}
+                                </div>
+                              </div>
+
+                              {/* Status, Notes & Remove Controls */}
+                              <div className="lg:w-80 shrink-0 space-y-3 border-t lg:border-t-0 lg:border-l border-slate-200 pt-3 lg:pt-0 lg:pl-4">
+                                <div>
+                                  <label
+                                    htmlFor={`inq-status-${inq.id}`}
+                                    className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
                                   >
-                                    {isArmed ? 'Confirm?' : 'Remove'}
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                                    Lead Status
+                                  </label>
+                                  <select
+                                    id={`inq-status-${inq.id}`}
+                                    value={currentStatus}
+                                    disabled={isBusy}
+                                    onChange={(e) => handleUpdateInquiry(inq.id, { status: e.target.value as InquiryStatus })}
+                                    className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 focus:border-[#fbac3b] disabled:opacity-60"
+                                  >
+                                    {LEAD_STATUS_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+
+                                <div>
+                                  <label
+                                    htmlFor={`inq-note-${inq.id}`}
+                                    className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1"
+                                  >
+                                    Internal Notes
+                                  </label>
+                                  <textarea
+                                    id={`inq-note-${inq.id}`}
+                                    rows={2}
+                                    maxLength={2000}
+                                    value={draftNote}
+                                    onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [inq.id]: e.target.value }))}
+                                    placeholder="Add follow-up summary, quote sent, or next step..."
+                                    className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs text-slate-900 focus:border-[#fbac3b] resize-y"
+                                  />
+                                  <div className="flex items-center justify-between gap-2 mt-2">
+                                    <button
+                                      type="button"
+                                      disabled={isBusy || (!isNoteDirty && !justSaved)}
+                                      onClick={() => handleUpdateInquiry(inq.id, { notes: draftNote })}
+                                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg bg-[#0f172a] text-white text-xs font-bold whitespace-nowrap hover:bg-[#1e293b] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                    >
+                                      {justSaved ? (
+                                        <>
+                                          <Check className="w-3.5 h-3.5 text-[#fbac3b]" aria-hidden="true" />
+                                          Saved
+                                        </>
+                                      ) : isBusy ? (
+                                        'Saving...'
+                                      ) : (
+                                        'Save Note'
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteInquiry(inq.id)}
+                                      className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                                        isArmed
+                                          ? 'bg-red-700 text-white'
+                                          : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white'
+                                      }`}
+                                    >
+                                      {isArmed ? 'Confirm?' : 'Remove'}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

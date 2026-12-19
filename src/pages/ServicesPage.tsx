@@ -19,7 +19,8 @@ import { GLOBAL_HUBS, SERVICE_FAQS } from '../seo/seoConfig';
 const SERVICES_LIST = [
   {
     num: '01',
-    id: undefined,
+    id: 'custom-software',
+    serviceType: 'Enterprise & Bespoke Software Engineering',
     title: 'Custom Software Development',
     desc: 'Whether you need a specialized internal operations platform or an enterprise automation system, we architect and deliver secure, UX-optimized web and backend applications engineered around your exact workflows.',
     img: '/static/images/service/service-1.jpg',
@@ -28,7 +29,8 @@ const SERVICES_LIST = [
   },
   {
     num: '02',
-    id: undefined,
+    id: 'web-engineering',
+    serviceType: 'SaaS & Headless Web Platform Engineering',
     title: 'Advanced Web Engineering',
     desc: 'We build complex web applications where off-the-shelf templates fall short—from multi-tenant SaaS platforms and real-time client portals to custom headless commerce storefronts, financial ledgers, and deep ERP integrations.',
     img: '/static/images/service/service-3.jpg',
@@ -42,6 +44,7 @@ const SERVICES_LIST = [
   {
     num: '03',
     id: 'ai-agents',
+    serviceType: 'Enterprise Conversational Voice AI & Chatbot Engineering',
     title: 'AI Agent Development',
     desc: 'We build and deploy AI voice agents and omnichannel chatbots for everyday customer operations. Our agents connect directly to your CRM, calendar, order systems, and phone lines with clear escalation rules and live human handoff.',
     img: '/src/assets/images/stock_zurich_voice_studio_1796981654159.jpg',
@@ -54,7 +57,8 @@ const SERVICES_LIST = [
   },
   {
     num: '04',
-    id: undefined,
+    id: 'mobile-apps',
+    serviceType: 'Native iOS, Android & Cross-Platform App Development',
     title: 'Mobile App Development',
     desc: 'From concept to App Store and Play Store launch, we craft native and cross-platform iOS and Android applications—including mobile commerce apps, field-operations suites, and consumer platforms engineered for speed and offline reliability.',
     img: '/static/images/service/service-2.jpg',
@@ -64,6 +68,7 @@ const SERVICES_LIST = [
   {
     num: '05',
     id: 'private-rag',
+    serviceType: 'Private Large Language Model & Vector Search Architecture',
     title: 'Private LLM & RAG Systems',
     desc: 'Put institutional knowledge to work without exposing sensitive company data to public third-party APIs. We deploy private Retrieval-Augmented Generation (RAG) and self-hosted LLM pipelines inside your isolated cloud VPC or on-premise servers.',
     img: '/src/assets/images/stock_frankfurt_legal_boardroom_1796981654142.jpg',
@@ -106,15 +111,19 @@ export function ServicesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16 lg:space-y-20">
           {SERVICES_LIST.map((srv, idx) => (
             <Reveal key={srv.num}>
-              <div
+              <article
                 id={srv.id}
+                itemScope
+                itemType="https://schema.org/Service"
                 className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-14 items-center scroll-mt-24 sm:scroll-mt-28"
               >
+                <meta itemProp="serviceType" content={srv.serviceType} />
+                <meta itemProp="areaServed" content="Worldwide" />
                 <div className={`lg:col-span-6 ${srv.reverse ? 'lg:order-2' : ''}`}>
                   <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm aspect-[16/10] bg-slate-100">
                     <SmartImage
                       src={srv.img}
-                      alt={srv.title}
+                      alt={`${srv.title} — ${srv.serviceType} by Brinotech`}
                       loading={idx === 0 ? 'eager' : 'lazy'}
                       className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-500"
                     />
@@ -124,8 +133,20 @@ export function ServicesPage() {
                   <span className="inline-block font-[var(--font-mono)] text-sm font-bold text-[#d97706] mb-1.5 sm:mb-2">
                     {srv.num}
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3 sm:mb-4">{srv.title}</h3>
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-4 sm:mb-5">{srv.desc}</p>
+                  <h3
+                    itemProp="name"
+                    data-speakable="true"
+                    className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3 sm:mb-4"
+                  >
+                    {srv.title}
+                  </h3>
+                  <p
+                    itemProp="description"
+                    data-speakable="true"
+                    className="text-sm sm:text-base text-slate-600 leading-relaxed mb-4 sm:mb-5"
+                  >
+                    {srv.desc}
+                  </p>
                   {srv.features.length > 0 && (
                     <ul className="space-y-2.5 mb-0">
                       {srv.features.map((feat) => (
@@ -137,7 +158,7 @@ export function ServicesPage() {
                     </ul>
                   )}
                 </div>
-              </div>
+              </article>
             </Reveal>
           ))}
         </div>
@@ -161,7 +182,7 @@ export function ServicesPage() {
       </section>
 
       {/* Dedicated Team Staffing */}
-      <section className="py-12 sm:py-16 lg:py-24 bg-white">
+      <section id="dedicated-teams" className="py-12 sm:py-16 lg:py-24 bg-white scroll-mt-24 sm:scroll-mt-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="max-w-2xl mb-9 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-3">
@@ -241,7 +262,7 @@ export function ServicesPage() {
           </div>
 
           {/* Commercial & Technical FAQ (Synced 1:1 with FAQPage Schema) */}
-          <div className="pt-4 sm:pt-6 border-t border-slate-100">
+          <div id="services-faq" className="pt-4 sm:pt-6 border-t border-slate-100 scroll-mt-24 sm:scroll-mt-28">
             <Reveal className="max-w-2xl mb-8 sm:mb-10">
               <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#d97706] mb-2">
                 Technical &amp; Procurement FAQ
@@ -250,7 +271,7 @@ export function ServicesPage() {
                 Common Questions About Our Software, Mobile &amp; AI Services
               </h2>
               <p className="text-sm sm:text-base text-slate-600 mb-0">
-                Clear answers on Private LLM data security, engineering stack, IP ownership, and scoping timelines.
+                Clear answers on custom software pricing, SaaS security, AI voice agents, mobile apps, Private LLM data safety, and scoping timelines.
               </p>
             </Reveal>
 
