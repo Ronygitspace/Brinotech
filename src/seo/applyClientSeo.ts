@@ -60,7 +60,7 @@ export function applyClientSeo(seo: SeoPayload): void {
   upsertMeta('name', 'ICBM', '23.7937, 90.4066');
 
   upsertLink('canonical', seo.canonicalUrl);
-  ['en', 'en-US', 'en-GB', 'en-AE', 'en-SG', 'en-AU', 'en-CA', 'x-default'].forEach((lang) =>
+  ['en', 'en-US', 'en-GB', 'en-AE', 'en-SG', 'en-AU', 'en-CA', 'en-IN', 'en-BD', 'x-default'].forEach((lang) =>
     upsertHreflang(lang, seo.canonicalUrl)
   );
   upsertLink('alternate', seo.llmsUrl, {
