@@ -74,10 +74,10 @@ export function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <Reveal className="lg:col-span-6">
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-4">
+              <h2 data-speakable="true" className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-4">
                 Engineering Software &amp; AI Systems Since 2016
               </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
+              <p data-speakable="true" className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
                 Our mission is to serve as a trusted long-term engineering partner for growth-stage startups and international enterprises—combining clean architecture, disciplined QA, and production AI to accelerate measurable business outcomes.
               </p>
               <ul className="space-y-3 mb-7 sm:mb-8">

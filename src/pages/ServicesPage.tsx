@@ -44,13 +44,13 @@ const SERVICES_LIST = [
   {
     num: '03',
     id: 'ai-agents',
-    serviceType: 'Enterprise Conversational Voice AI & Chatbot Engineering',
+    serviceType: 'Enterprise Voice AI & Autonomous Workflow Automation',
     title: 'AI Agent Development',
-    desc: 'We build and deploy AI voice agents and omnichannel chatbots for everyday customer operations. Our agents connect directly to your CRM, calendar, order systems, and phone lines with clear escalation rules and live human handoff.',
+    desc: 'We architect and deploy autonomous AI voice agents and end-to-end workflow automation for high-volume enterprise operations. Our agents connect directly to your CRM, ERP, calendars, order systems, and phone lines with deterministic guardrails, audit logging, and live human handoff.',
     img: '/src/assets/images/stock_zurich_voice_studio_1796981654159.jpg',
     features: [
       'Inbound & Outbound AI Voice Agents (SIP, Twilio, Multilingual)',
-      'Customer Support & Sales Chatbot Agents (Web, WhatsApp, Slack)',
+      'Autonomous AI Workflow Automation (CRM, ERP, Email & Internal Ops)',
       'Tool-Calling Actions for Booking, Refunds & Lead Qualification',
     ],
     reverse: false,
@@ -84,7 +84,7 @@ const SERVICES_LIST = [
 const STAFFING_ITEMS = [
   { icon: SlidersHorizontal, label: 'Flexible Engagement Models' },
   { icon: Laptop, label: 'Custom Software Development' },
-  { icon: Mic, label: 'AI Voice & Chatbot Agents' },
+  { icon: Mic, label: 'AI Voice & Workflow Automation' },
   { icon: Smartphone, label: 'Mobile Engineering (iOS & Android)' },
   { icon: CheckCircle2, label: 'Automated QA & Security Audits' },
   { icon: Lock, label: 'Private LLM & RAG Systems' },

@@ -11,6 +11,7 @@ declare global {
 
 const OFFLINE_BOOTSTRAP_KEY = 'brino_offline_bootstrap_v1';
 const OFFLINE_OUTBOX_KEY = 'brino_offline_outbox_v1';
+const WHATSAPP_DRAFT_KEY = 'brino_wa_draft_v1';
 
 export interface OutboxInquiryPayload {
   topic: string;
@@ -19,6 +20,45 @@ export interface OutboxInquiryPayload {
   email: string;
   message: string;
   queuedAt?: string;
+}
+
+export function formatWhatsAppInquiryMessage(payload: {
+  topic?: string;
+  subject?: string;
+  name?: string;
+  email?: string;
+  message?: string;
+}): string {
+  const lines = ['Hi Brinotech, here are my project requirements:'];
+  if (payload.topic?.trim()) lines.push(`Track: ${payload.topic.trim()}`);
+  if (payload.subject?.trim()) lines.push(`Scope: ${payload.subject.trim()}`);
+  if (payload.name?.trim()) lines.push(`Name: ${payload.name.trim()}`);
+  if (payload.email?.trim()) lines.push(`Email: ${payload.email.trim()}`);
+  if (payload.message?.trim()) lines.push('', payload.message.trim());
+  return lines.join('\n').slice(0, 1400);
+}
+
+function readWhatsappDraft(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.sessionStorage.getItem(WHATSAPP_DRAFT_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function writeWhatsappDraft(msg: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const clean = msg.trim().slice(0, 1400);
+    if (!clean) {
+      window.sessionStorage.removeItem(WHATSAPP_DRAFT_KEY);
+    } else {
+      window.sessionStorage.setItem(WHATSAPP_DRAFT_KEY, clean);
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 const FALLBACK_SETTINGS: SiteSettings = {
@@ -116,6 +156,8 @@ interface SiteContextValue {
   isOnline: boolean;
   pendingOfflineCount: number;
   syncingOffline: boolean;
+  whatsappDraft: string;
+  setWhatsappDraft: (msg: string) => void;
   submitInquiryWithOfflineSupport: (payload: OutboxInquiryPayload) => Promise<SubmitInquiryResult>;
 }
 
@@ -143,7 +185,14 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [estimatePreset, setEstimatePreset] = useState('Web Engineering');
   const [pendingOfflineCount, setPendingOfflineCount] = useState<number>(() => readOutbox().length);
   const [syncingOffline, setSyncingOffline] = useState(false);
+  const [whatsappDraft, setWhatsappDraftState] = useState<string>(() => readWhatsappDraft());
   const flushingRef = useRef(false);
+
+  const setWhatsappDraft = useCallback((msg: string) => {
+    const clean = msg.trim().slice(0, 1400);
+    setWhatsappDraftState(clean);
+    writeWhatsappDraft(clean);
+  }, []);
 
   // Keep offline localStorage snapshot continuously synced with latest live data
   useEffect(() => {
@@ -221,6 +270,9 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   const submitInquiryWithOfflineSupport = useCallback(
     async (payload: OutboxInquiryPayload): Promise<SubmitInquiryResult> => {
+      // Automatically keep the WhatsApp button pre-filled with the latest submitted requirement list
+      setWhatsappDraft(formatWhatsAppInquiryMessage(payload));
+
       const queueLocally = (): SubmitInquiryResult => {
         const next = [...readOutbox(), { ...payload, queuedAt: new Date().toISOString() }];
         writeOutbox(next);
@@ -258,7 +310,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    []
+    [setWhatsappDraft]
   );
 
   // Lightly pre-warm secondary page banners only when idle on fast connections
@@ -382,6 +434,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         isOnline,
         pendingOfflineCount,
         syncingOffline,
+        whatsappDraft,
+        setWhatsappDraft,
         submitInquiryWithOfflineSupport,
       }}
     >

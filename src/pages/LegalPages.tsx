@@ -84,7 +84,7 @@ export function TermsPage() {
           <div>
             <h3 className="text-xl font-bold text-slate-900 mb-2">Provision of Engineering Services</h3>
             <p>
-              Brinotech uses commercially reasonable engineering standards to deliver custom software, web engineering platforms, mobile applications, AI voice/chat agents, and private LLM RAG systems as specified in the agreed scope.
+              Brinotech uses commercially reasonable engineering standards to deliver custom software, web engineering platforms, mobile applications, AI voice agents, autonomous workflow automation, and private LLM RAG systems as specified in the agreed scope.
             </p>
           </div>
 

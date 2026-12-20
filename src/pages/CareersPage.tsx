@@ -102,10 +102,10 @@ export function CareersPage() {
             <span className="inline-block text-xs font-bold uppercase tracking-[0.12em] text-[#d97706] mb-2">
               Engineering Culture
             </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-3">
+            <h2 data-speakable="true" className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-3">
               Talent &amp; Open Applications
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 mb-0">
+            <p data-speakable="true" className="text-sm sm:text-base text-slate-600 mb-0">
               We partner with detail-oriented engineers and product designers who take pride in clean architecture, dependable releases, and real client impact.
             </p>
           </Reveal>

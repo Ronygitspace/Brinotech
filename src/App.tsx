@@ -64,6 +64,7 @@ function AppRoutes() {
       if (curr.startsWith('/admin')) return;
       const target = (ev.target as HTMLElement | null)?.closest?.('a, button');
       if (!target) return;
+      if (target.getAttribute('aria-hidden') === 'true' || target.getAttribute('data-no-track') === 'true') return;
       const textLabel = (
         target.getAttribute('data-track') ||
         target.getAttribute('aria-label') ||

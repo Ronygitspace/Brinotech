@@ -97,6 +97,8 @@ export interface AnalyticsSummary {
   conversionRate: number;
   emailForwardingActive: boolean;
   emailTransport: 'resend' | 'smtp' | 'gmail' | 'unconfigured';
+  whatsappForwardingActive: boolean;
+  whatsappTransport: 'callmebot' | 'meta' | 'twilio' | 'unconfigured';
   countries: AnalyticsCountryRow[];
   pages: AnalyticsPageRow[];
   topClicks: AnalyticsClickRow[];
@@ -129,6 +131,7 @@ export function buildWhatsAppUrl(
   message = 'Hi Brinotech, I would like to discuss a software, mobile app, or AI project.'
 ): string {
   const digits = String(phone || '+880 1787-706302').replace(/[^\d]/g, '') || '8801787706302';
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  const cleanMsg = String(message || '').trim().slice(0, 1400);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(cleanMsg || 'Hi Brinotech, I would like to discuss a project.')}`;
 }
 

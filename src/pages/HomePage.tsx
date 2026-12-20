@@ -1,17 +1,13 @@
 import React, { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import {
-  ArrowRight,
   ArrowUpRight,
-  BarChart3,
   Code2,
   Globe2,
-  Layers,
   Lock,
-  MessageSquare,
   Mic,
-  MonitorCheck,
   Smartphone,
+  Workflow,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
@@ -58,12 +54,18 @@ export function HomePage() {
               AI &amp; LLMs &middot; Enterprise Software &middot; Mobile Apps
             </span>
 
-            <h1 className="text-[26px] sm:text-3xl lg:text-[36px] xl:text-[40px] font-extrabold text-white tracking-tight leading-[1.18] mb-3.5 sm:mb-4">
+            <h1
+              data-speakable="true"
+              className="text-[26px] sm:text-3xl lg:text-[36px] xl:text-[40px] font-extrabold text-white tracking-tight leading-[1.18] mb-3.5 sm:mb-4"
+            >
               Platforms &mdash; Engineered Across AI &amp; LLMs,{' '}
               <span className="block sm:mt-0.5 text-[#fbac3b]">Enterprise Software, and Mobile Apps.</span>
             </h1>
 
-            <p className="text-sm sm:text-base lg:text-[17px] text-slate-200 leading-relaxed max-w-xl mb-6 sm:mb-7">
+            <p
+              data-speakable="true"
+              className="text-sm sm:text-base lg:text-[17px] text-slate-200 leading-relaxed max-w-xl mb-6 sm:mb-7"
+            >
               Since 2016, Brinotech has partnered with businesses across Europe, North America, and Asia to deliver dependable AI &amp; LLM platforms, enterprise software, and mobile applications.
             </p>
 
@@ -80,61 +82,6 @@ export function HomePage() {
                 Our Client Work
               </ActionButton>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3 Core Engineering Pillars */}
-      <section className="py-12 sm:py-16 lg:py-24 bg-white border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8">
-            {[
-              {
-                icon: MonitorCheck,
-                title: 'Custom Software Systems',
-                desc: 'Software engineered around your internal workflows, regulatory requirements, and day-to-day business operations.',
-                cta: 'Explore Services',
-                href: '/services',
-              },
-              {
-                icon: BarChart3,
-                title: 'Data & Reporting Pipelines',
-                desc: 'Turning transactional, financial, and operational records into clear reporting dashboards and fast executive insight.',
-                cta: 'View Capabilities',
-                href: '/services',
-              },
-              {
-                icon: Layers,
-                title: 'Cloud & Long-Term Delivery',
-                desc: 'Dedicated engineering teams handling cloud architecture, automated testing, and dependable production releases.',
-                cta: 'How We Deliver',
-                href: '/services',
-              },
-            ].map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <Reveal key={item.title} delay={idx * 0.08} className={idx === 2 ? 'md:col-span-2 lg:col-span-1' : ''}>
-                  <div className="group p-5 sm:p-6 rounded-2xl border border-slate-100 sm:border-transparent hover:border-slate-200 hover:bg-slate-50/60 transition-all duration-300 h-full flex flex-col">
-                    <div className="w-12 h-12 rounded-xl bg-[#fbac3b]/15 text-[#d97706] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#fbac3b] group-hover:text-[#0f172a] transition-all duration-200">
-                      <Icon className="w-6 h-6" aria-hidden="true" />
-                    </div>
-                    <h4 className="text-xl font-bold text-slate-900 mb-2.5">{item.title}</h4>
-                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-5">{item.desc}</p>
-                    <a
-                      href={item.href}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate(item.href);
-                      }}
-                      className="mt-auto inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 hover:text-[#d97706] transition-colors"
-                    >
-                      <span>{item.cta}</span>
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                    </a>
-                  </div>
-                </Reveal>
-              );
-            })}
           </div>
         </div>
       </section>
@@ -180,45 +127,60 @@ export function HomePage() {
                   icon: Code2,
                   title: 'Software Development',
                   desc: 'Custom backend platforms, ERP integrations, and legacy system modernization built for long-term stability.',
-                  href: '/services',
+                  href: '/services#custom-software',
                 },
                 {
-                  icon: Globe2,
-                  title: 'Web Engineering',
-                  desc: 'Multi-tenant SaaS products, custom storefronts, and high-traffic client portals engineered for speed and clarity.',
-                  href: '/services',
+                  icon: Lock,
+                  title: 'Private LLM & RAG Systems',
+                  desc: 'Self-hosted private VPC and on-premise AI search over contracts, SOPs, and internal data with cited answers and RBAC.',
+                  href: '/services#private-rag',
+                },
+                {
+                  icon: Mic,
+                  title: 'AI Agent Development',
+                  desc: 'Autonomous AI voice agents over SIP/Twilio and multi-step workflow automation wired directly to your CRM, ERP, and telephony.',
+                  href: '/services#ai-agents',
                 },
                 {
                   icon: Smartphone,
                   title: 'Mobile App Development',
                   desc: 'Native iOS and Android consumer apps, mobile checkout experiences, and offline-ready field tools.',
-                  href: '/services',
+                  href: '/services#mobile-apps',
                 },
                 {
-                  icon: Mic,
-                  title: 'AI Agent Development',
-                  desc: 'Automated AI voice agents over SIP/Twilio, support chat assistants, and private document search systems.',
-                  href: '/services#ai-agents',
+                  icon: Globe2,
+                  title: 'Web Engineering',
+                  desc: 'Multi-tenant SaaS products, custom storefronts, and high-traffic client portals engineered for speed and clarity.',
+                  href: '/services#web-engineering',
                 },
-              ].map((card, idx) => {
+              ].map((card, idx, list) => {
                 const Icon = card.icon;
+                const isLast = idx === list.length - 1;
                 return (
-                  <Reveal key={card.title} delay={idx * 0.06}>
+                  <Reveal key={card.title} delay={idx * 0.06} className={isLast ? 'sm:col-span-2' : ''}>
                     <a
                       href={card.href}
                       onClick={(e) => {
                         e.preventDefault();
                         navigate(card.href);
                       }}
-                      className="group block p-6 rounded-2xl border border-slate-200 bg-white hover:border-[#fbac3b] hover:shadow-[0_18px_36px_rgba(15,23,42,0.06)] transition-all duration-300 h-full"
+                      className={`group p-6 rounded-2xl border border-slate-200 bg-white hover:border-[#fbac3b] hover:shadow-[0_18px_36px_rgba(15,23,42,0.06)] transition-all duration-300 h-full ${
+                        isLast ? 'flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5' : 'block'
+                      }`}
                     >
-                      <div className="w-12 h-12 rounded-xl bg-[#fbac3b]/15 text-[#d97706] flex items-center justify-center mb-4 group-hover:bg-[#fbac3b] group-hover:text-[#0f172a] transition-colors">
+                      <div
+                        className={`w-12 h-12 rounded-xl bg-[#fbac3b]/15 text-[#d97706] flex items-center justify-center shrink-0 group-hover:bg-[#fbac3b] group-hover:text-[#0f172a] transition-colors ${
+                          isLast ? '' : 'mb-4'
+                        }`}
+                      >
                         <Icon className="w-6 h-6" aria-hidden="true" />
                       </div>
-                      <h5 className="text-lg font-bold text-slate-900 group-hover:text-[#d97706] transition-colors mb-2">
-                        {card.title}
-                      </h5>
-                      <p className="text-sm text-slate-600 leading-relaxed mb-0">{card.desc}</p>
+                      <div className="min-w-0">
+                        <h5 className="text-lg font-bold text-slate-900 group-hover:text-[#d97706] transition-colors mb-1.5">
+                          {card.title}
+                        </h5>
+                        <p className="text-sm text-slate-600 leading-relaxed mb-0">{card.desc}</p>
+                      </div>
                     </a>
                   </Reveal>
                 );
@@ -237,10 +199,10 @@ export function HomePage() {
                 Applied AI
               </span>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
-                AI Voice Agents, Chatbots &amp; Private Knowledge Search
+                AI Voice Agents, Automation Workflows &amp; Private Knowledge Search
               </h2>
               <p className="text-sm sm:text-base text-slate-600 mb-0">
-                Practical conversational agents and private internal search tools integrated securely with your telephony, CRM, and document repositories.
+                Practical voice agents, automated business workflows, and private internal search tools integrated securely with your telephony, CRM, and document repositories.
               </p>
             </Reveal>
             <div className="shrink-0">
@@ -260,10 +222,10 @@ export function HomePage() {
                 href: '/services#ai-agents',
               },
               {
-                icon: MessageSquare,
-                title: 'Customer & Sales Chatbots',
-                desc: 'Web, WhatsApp, and Slack support agents connected to your live inventory, booking calendars, and ticketing queues so routine requests resolve in seconds.',
-                meta: 'Web & WhatsApp · Live Actions · Ticket Routing',
+                icon: Workflow,
+                title: 'AI Automation Workflow',
+                desc: 'Automate any task across your CRM, email, spreadsheets, and internal apps—with smart AI routing, approvals, and instant triggers so repetitive work runs itself.',
+                meta: 'API & Webhooks · Multi-Step Triggers · Human Approvals',
                 href: '/services#ai-agents',
               },
               {

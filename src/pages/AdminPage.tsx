@@ -825,24 +825,34 @@ export function AdminPage() {
               {/* TAB 0: VISITOR ANALYTICS */}
               {activeTab === 'analytics' && (
                 <div className="space-y-6">
-                  {/* Email Forwarding Status (Admin-only visibility) */}
+                  {/* Silent Auto-Forwarding Status (Admin-only visibility) */}
                   <div
                     className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                      analytics?.emailForwardingActive
+                      analytics?.emailForwardingActive && analytics?.whatsappForwardingActive
                         ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
                         : 'bg-amber-50 border-amber-200 text-amber-950'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold mb-0.5">
-                        {analytics?.emailForwardingActive
-                          ? `Silent Form Email Forwarding Active (${analytics.emailTransport.toUpperCase()})`
-                          : 'Silent Form Email Forwarding Needs Server Mail Credentials'}
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-bold mb-0">
+                        Silent Auto-Forwarding:{' '}
+                        <span>
+                          Email {analytics?.emailForwardingActive ? `Active (${analytics.emailTransport.toUpperCase()})` : 'Needs Setup'}
+                        </span>
+                        {' · '}
+                        <span>
+                          WhatsApp{' '}
+                          {analytics?.whatsappForwardingActive
+                            ? `Active (${analytics.whatsappTransport.toUpperCase()})`
+                            : 'Needs Setup'}
+                        </span>
                       </p>
                       <p className="text-xs opacity-90 mb-0">
-                        {analytics?.emailForwardingActive
-                          ? 'Every Contact, Scope Estimate, Discovery Call, and Careers form silently emails your private notification inbox while the public site keeps showing info@brinotech.net.'
-                          : 'Forms and career applications are saved here right away. Add GMAIL_APP_PASSWORD (or RESEND_API_KEY) in your hosting environment variables to also deliver instant copies to your private Gmail inbox.'}
+                        Every form and career submission auto-saves here and forwards silently without asking the visitor.
+                        {!analytics?.emailForwardingActive ? ' Set GMAIL_APP_PASSWORD for Gmail delivery.' : ''}
+                        {!analytics?.whatsappForwardingActive
+                          ? ' Set WHATSAPP_CALLMEBOT_PHONE + WHATSAPP_CALLMEBOT_APIKEY (or Meta/Twilio keys) for instant WhatsApp alerts.'
+                          : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

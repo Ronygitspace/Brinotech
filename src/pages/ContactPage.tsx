@@ -9,14 +9,14 @@ const TOPICS = [
   'Software Development',
   'Advanced Web Engineering',
   'Mobile App Development',
-  'AI Agent Development (Voice / Chatbot)',
+  'AI Agents & Workflow Automation',
   'Private LLM & RAG Systems',
   'Maintenance & Support',
   'Cost and Duration',
 ];
 
 export function ContactPage() {
-  const { banners, siteSettings, submitInquiryWithOfflineSupport } = useSite();
+  const { banners, siteSettings, whatsappDraft, submitInquiryWithOfflineSupport } = useSite();
   const [topic, setTopic] = useState(TOPICS[0]);
   const [subject, setSubject] = useState('');
   const [name, setName] = useState('');
@@ -27,7 +27,7 @@ export function ContactPage() {
 
   const safePhone = siteSettings.phone || '+880 1787-706302';
   const safeTel = safePhone.replace(/[^+\d]/g, '');
-  const whatsappHref = buildWhatsAppUrl(safePhone);
+  const whatsappHref = buildWhatsAppUrl(safePhone, whatsappDraft || undefined);
   const safeEmail = siteSettings.email || 'info@brinotech.net';
   const safeAddress = siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh';
 
@@ -251,7 +251,7 @@ export function ContactPage() {
                     <ShieldCheck className="w-4 h-4 text-[#d97706]" aria-hidden="true" />
                     Commercial SLA
                   </h5>
-                  <p className="text-sm text-slate-600 mb-0">
+                  <p data-speakable="true" className="text-sm text-slate-600 mb-0">
                     Direct architect response within 1 business day &middot; Mutual NDA available upfront.
                   </p>
                 </div>

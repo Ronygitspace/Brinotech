@@ -266,18 +266,28 @@ function sortProjectsDesc(list: Project[]): Project[] {
   });
 }
 
+function upgradeBasicAiTerms(raw: string): string {
+  return raw
+    .replace(/AI Voice\s*&\s*Chatbot Agent Platform/gi, 'AI Voice & Workflow Automation Platform')
+    .replace(/conversational shopping chatbot/gi, 'autonomous post-purchase workflow automation')
+    .replace(/Embedded Conversational Shopping\s*&\s*Post-Purchase Support Chatbot/gi, 'Autonomous Post-Purchase Resolution & Order Workflow Automation')
+    .replace(/Omnichannel WhatsApp\s*&\s*Web Chatbot Synchronization/gi, 'Autonomous Multi-Step CRM & Appointment Workflow Automation')
+    .replace(/chatbot agent(s)?/gi, 'workflow automation')
+    .replace(/chatbot(s)?/gi, 'workflow automation');
+}
+
 function normalizeProjectRow(row: Record<string, unknown>): Project {
   const yearVal = row.year !== null && row.year !== undefined ? Number(row.year) : null;
   return {
     id: Number(row.id),
-    name: String(row.name ?? ''),
-    type: row.type ? String(row.type) : null,
+    name: upgradeBasicAiTerms(String(row.name ?? '')),
+    type: row.type ? upgradeBasicAiTerms(String(row.type)) : null,
     client_country: row.client_country ? String(row.client_country) : null,
-    summary: String(row.summary ?? ''),
+    summary: upgradeBasicAiTerms(String(row.summary ?? '')),
     project_thumbnail: row.project_thumbnail ? String(row.project_thumbnail) : null,
     year: Number.isFinite(yearVal) && yearVal ? yearVal : null,
     technologies_used: row.technologies_used ? String(row.technologies_used) : null,
-    project_features: row.project_features ? String(row.project_features) : null,
+    project_features: row.project_features ? upgradeBasicAiTerms(String(row.project_features)) : null,
     project_screenshot_1: row.project_screenshot_1 ? String(row.project_screenshot_1) : null,
     project_screenshot_2: row.project_screenshot_2 ? String(row.project_screenshot_2) : null,
     project_screenshot_3: row.project_screenshot_3 ? String(row.project_screenshot_3) : null,
@@ -506,6 +516,134 @@ async function sendLeadNotificationEmail(
     });
   } catch (err) {
     console.error('[Email Notify] Failed to send email notification:', err instanceof Error ? err.message : err);
+  }
+}
+
+// =============================================================================
+// Optional Silent Server-Side WhatsApp Forwarding (CallMeBot / Meta / Twilio)
+// =============================================================================
+function getWhatsAppTransportKind(): 'callmebot' | 'meta' | 'twilio' | 'unconfigured' {
+  if (
+    String(process.env.WHATSAPP_CALLMEBOT_PHONE || '').replace(/[^\d]/g, '') &&
+    String(process.env.WHATSAPP_CALLMEBOT_APIKEY || '').trim()
+  ) {
+    return 'callmebot';
+  }
+  if (
+    String(process.env.WHATSAPP_CLOUD_TOKEN || '').trim() &&
+    String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim()
+  ) {
+    return 'meta';
+  }
+  if (
+    String(process.env.TWILIO_ACCOUNT_SID || '').trim() &&
+    String(process.env.TWILIO_AUTH_TOKEN || '').trim() &&
+    String(process.env.TWILIO_WHATSAPP_FROM || '').trim()
+  ) {
+    return 'twilio';
+  }
+  return 'unconfigured';
+}
+
+async function sendLeadWhatsAppNotification(
+  inquiry: Inquiry,
+  formType: string,
+  countryName: string
+): Promise<void> {
+  const callMeBotPhone = String(process.env.WHATSAPP_CALLMEBOT_PHONE || '').replace(/[^\d]/g, '');
+  const callMeBotKey = String(process.env.WHATSAPP_CALLMEBOT_APIKEY || '').trim();
+  const cloudToken = String(process.env.WHATSAPP_CLOUD_TOKEN || '').trim();
+  const cloudPhoneId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  const twilioSid = String(process.env.TWILIO_ACCOUNT_SID || '').trim();
+  const twilioToken = String(process.env.TWILIO_AUTH_TOKEN || '').trim();
+  const twilioFrom = String(process.env.TWILIO_WHATSAPP_FROM || '').trim();
+
+  if (
+    !(callMeBotPhone && callMeBotKey) &&
+    !(cloudToken && cloudPhoneId) &&
+    !(twilioSid && twilioToken && twilioFrom)
+  ) {
+    return;
+  }
+
+  const textBody = [
+    `*Brinotech ${formType}* (#${inquiry.id})`,
+    `Name: ${inquiry.name}`,
+    `Email: ${inquiry.email}`,
+    `Track: ${inquiry.topic || 'General'}`,
+    inquiry.subject ? `Scope: ${inquiry.subject}` : '',
+    `Country: ${countryName}`,
+    ``,
+    inquiry.message,
+  ]
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, 1400);
+
+  const cfg = await getSiteConfig().catch(() => ({ siteSettings: DEFAULT_SITE_SETTINGS }));
+  const targetDigits = String(process.env.WHATSAPP_NOTIFY_TO || cfg.siteSettings.phone || '')
+    .replace(/[^\d]/g, '');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    if (callMeBotPhone && callMeBotKey) {
+      const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(
+        callMeBotPhone
+      )}&text=${encodeURIComponent(textBody)}&apikey=${encodeURIComponent(callMeBotKey)}`;
+      const resp = await fetch(url, { method: 'GET', signal: controller.signal });
+      if (!resp.ok) {
+        console.warn('[WhatsApp Notify] CallMeBot error:', resp.status);
+      }
+      return;
+    }
+
+    if (cloudToken && cloudPhoneId && targetDigits && /^[0-9]+$/.test(cloudPhoneId)) {
+      const resp = await fetch(`https://graph.facebook.com/v20.0/${cloudPhoneId}/messages`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cloudToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: targetDigits,
+          type: 'text',
+          text: { body: textBody },
+        }),
+        signal: controller.signal,
+      });
+      if (!resp.ok) {
+        console.warn('[WhatsApp Notify] Meta Cloud API error:', resp.status);
+      }
+      return;
+    }
+
+    if (twilioSid && twilioToken && twilioFrom && targetDigits && /^AC[a-zA-Z0-9]+$/.test(twilioSid)) {
+      const auth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64');
+      const form = new URLSearchParams({
+        From: twilioFrom.startsWith('whatsapp:') ? twilioFrom : `whatsapp:${twilioFrom}`,
+        To: `whatsapp:+${targetDigits}`,
+        Body: textBody,
+      });
+      const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${twilioSid}/Messages.json`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+        signal: controller.signal,
+      });
+      if (!resp.ok) {
+        console.warn('[WhatsApp Notify] Twilio error:', resp.status);
+      }
+    }
+  } catch (err) {
+    console.warn('[WhatsApp Notify] Delivery failed:', err instanceof Error ? err.message : err);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -800,6 +938,7 @@ function buildAnalyticsSummary() {
   }
 
   const emailTransport = getEmailTransportKind();
+  const whatsappTransport = getWhatsAppTransportKind();
   return {
     totalVisits: store.totalVisits,
     uniqueVisitors: store.uniqueAllTime.length,
@@ -809,6 +948,8 @@ function buildAnalyticsSummary() {
       store.totalVisits > 0 ? Number(((store.totalSubmissions / store.totalVisits) * 100).toFixed(1)) : 0,
     emailForwardingActive: emailTransport !== 'unconfigured',
     emailTransport,
+    whatsappForwardingActive: whatsappTransport !== 'unconfigured',
+    whatsappTransport,
     countries,
     pages,
     topClicks,
@@ -1990,8 +2131,9 @@ async function startServer(): Promise<void> {
         formType,
       });
 
-      // Silently forward submission to the configured server-side inbox (e.g. brinotech@gmail.com)
+      // Silently forward submission to the configured server-side inbox (e.g. brinotech@gmail.com) & optional WhatsApp alert
       void sendLeadNotificationEmail(inquiry, formType, countryInfo.name);
+      void sendLeadWhatsAppNotification(inquiry, formType, countryInfo.name);
 
       res.status(201).json({ success: true, message: 'Your message was sent successfully.', inquiry });
     } catch (err) {

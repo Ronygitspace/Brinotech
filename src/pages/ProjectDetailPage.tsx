@@ -53,7 +53,7 @@ export function ProjectDetailPage({ projectId }: { projectId: number }) {
   const pTypeLow = String(project.type || '').toLowerCase();
   let estPreset = 'Web Engineering';
   if (pTypeLow.includes('rag') || pTypeLow.includes('llm')) estPreset = 'Private LLM & RAG';
-  else if (pTypeLow.includes('voice') || pTypeLow.includes('ai ') || pTypeLow.includes('chatbot'))
+  else if (pTypeLow.includes('voice') || pTypeLow.includes('ai ') || pTypeLow.includes('automation'))
     estPreset = 'AI Agent Development';
   else if (pTypeLow.includes('mobile') || pTypeLow.includes('app')) estPreset = 'Mobile App Development';
   else if (pTypeLow.includes('treasury') || pTypeLow.includes('fintech')) estPreset = 'Custom Software';

@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Calendar, Clock, Lock, X } from 'lucide-react';
-import { useSite } from '../context/SiteContext';
+import { formatWhatsAppInquiryMessage, useSite } from '../context/SiteContext';
+import { buildWhatsAppUrl } from '../types';
 import { ActionButton } from './ui/ActionButton';
 
 type ScaleKey = 'mvp' | 'growth' | 'enterprise';
@@ -76,13 +77,13 @@ const SCOPE_MATRIX: Record<
       budget: '$9k – $18k',
       standard: '4 – 6 Weeks',
       fast: '3 – 4 Weeks',
-      note: 'Inbound voice (SIP/Twilio) or omnichannel chat agent, CRM booking tools & live escalation.',
+      note: 'Inbound voice (SIP/Twilio) or autonomous workflow automation, CRM booking tools & live escalation.',
     },
     growth: {
       budget: '$20k – $38k',
       standard: '8 – 11 Weeks',
       fast: '6 – 8 Weeks',
-      note: 'Multilingual voice & WhatsApp/Slack agents, automated summaries & strict safety guardrails.',
+      note: 'Multilingual voice agents & multi-step enterprise task automation, audit summaries & safety guardrails.',
     },
     enterprise: {
       budget: '$42k+',
@@ -158,7 +159,14 @@ function getDefaultTimezone(): string {
 }
 
 export function ScopeEstimateModal() {
-  const { estimateOpen, estimatePreset, closeEstimateModal, siteSettings, submitInquiryWithOfflineSupport } = useSite();
+  const {
+    estimateOpen,
+    estimatePreset,
+    closeEstimateModal,
+    siteSettings,
+    setWhatsappDraft,
+    submitInquiryWithOfflineSupport,
+  } = useSite();
   const businessDays = useMemo(() => getNextBusinessDays(5), []);
   const timezoneChoices = useMemo(() => {
     const detected = getDefaultTimezone();
@@ -178,6 +186,7 @@ export function ScopeEstimateModal() {
   const [callTimezone, setCallTimezone] = useState(() => getDefaultTimezone());
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const hiddenWaLinkRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
     if (!estimateOpen) return;
@@ -199,6 +208,50 @@ export function ScopeEstimateModal() {
 
   const activeData = (SCOPE_MATRIX[track] || SCOPE_MATRIX['Web Engineering'])[scale];
   const timeline = pace === 'fast' ? activeData.fast : activeData.standard;
+
+  // Silently keep the floating WhatsApp button pre-filled with the visitor's active estimate & requirements
+  useEffect(() => {
+    if (!estimateOpen || status?.type === 'success') return;
+    const selectedDayLabel = businessDays.find((d) => d.value === callDate)?.label || callDate;
+    const callSummary = wantCall && callDate && callSlot ? `${selectedDayLabel} at ${callSlot} (${callTimezone})` : '';
+    const metaLines: string[] = [
+      `Scale: ${scale.toUpperCase()} (${pace === 'fast' ? 'Accelerated' : 'Standard'})`,
+      `Indicative Investment: ${activeData.budget}`,
+      `Typical Timeline: ${timeline}`,
+    ];
+    if (company.trim()) metaLines.push(`Company / Phone: ${company.trim()}`);
+    if (callSummary) metaLines.push(`Preferred Discovery Call: ${callSummary}`);
+    if (message.trim()) metaLines.push('', message.trim());
+
+    setWhatsappDraft(
+      formatWhatsAppInquiryMessage({
+        topic: track,
+        subject: `${estimatePreset.toLowerCase().includes('blueprint') ? 'Free 5-Day Blueprint' : 'Scope Estimate'}: ${track}`,
+        name: name.trim(),
+        email: email.trim(),
+        message: metaLines.join('\n'),
+      })
+    );
+  }, [
+    estimateOpen,
+    status?.type,
+    track,
+    scale,
+    pace,
+    activeData.budget,
+    timeline,
+    estimatePreset,
+    name,
+    email,
+    company,
+    message,
+    wantCall,
+    callDate,
+    callSlot,
+    callTimezone,
+    businessDays,
+    setWhatsappDraft,
+  ]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -228,13 +281,28 @@ export function ScopeEstimateModal() {
       if (callSummary) metaLines.push(`Requested 30-Min Discovery Call: ${callSummary}`);
       const fullMessage = (metaLines.length > 0 ? `${metaLines.join('\n')}\n\n` : '') + message.trim();
 
-      const result = await submitInquiryWithOfflineSupport({
+      const submittedPayload = {
         topic: track,
         subject: subjectLine,
         name: name.trim(),
         email: email.trim(),
         message: fullMessage,
-      });
+      };
+
+      // Dispatch the server request (DB + Admin + Email) immediately
+      const submitPromise = submitInquiryWithOfflineSupport(submittedPayload);
+
+      // Synchronously trigger the hidden WhatsApp link in the same user click gesture
+      const waMessage = formatWhatsAppInquiryMessage(submittedPayload);
+      const waUrl = buildWhatsAppUrl(siteSettings.phone, waMessage);
+      setWhatsappDraft(waMessage);
+      const waAnchor = hiddenWaLinkRef.current;
+      if (waAnchor) {
+        waAnchor.href = waUrl;
+        waAnchor.click();
+      }
+
+      const result = await submitPromise;
       setStatus({
         type: 'success',
         text: result.queuedOffline
@@ -611,13 +679,26 @@ export function ScopeEstimateModal() {
                   </div>
 
                   <div className="pt-2 mt-auto flex flex-wrap items-center justify-between gap-4">
-                    <ActionButton type="submit" variant="primary" size="md" showArrow disabled={submitting}>
-                      {submitting
-                        ? 'Submitting Brief...'
-                        : wantCall
-                          ? 'Request Estimate & Call'
-                          : 'Request 48h Estimate'}
-                    </ActionButton>
+                    <div className="relative inline-flex items-center">
+                      <ActionButton type="submit" variant="primary" size="md" showArrow disabled={submitting}>
+                        {submitting
+                          ? 'Submitting Brief...'
+                          : wantCall
+                            ? 'Request Estimate & Call'
+                            : 'Request 48h Estimate'}
+                      </ActionButton>
+                      <a
+                        ref={hiddenWaLinkRef}
+                        href={buildWhatsAppUrl(siteSettings.phone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        data-no-track="true"
+                        onClick={(ev) => ev.stopPropagation()}
+                        className="sr-only pointer-events-none"
+                      />
+                    </div>
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 whitespace-nowrap">
                       <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                       Confidential &middot; Zero Obligation

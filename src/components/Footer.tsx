@@ -131,7 +131,7 @@ export function Footer() {
                 {navLink('Custom Software', '/services')}
                 {navLink('Web Engineering', '/services')}
                 {navLink('Mobile Apps', '/services')}
-                {navLink('AI Voice & Chatbots', '/services#ai-agents')}
+                {navLink('AI Voice & Automation', '/services#ai-agents')}
                 {navLink('Private LLM & RAG', '/services#private-rag')}
               </ul>
             </div>

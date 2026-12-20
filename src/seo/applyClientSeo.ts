@@ -11,9 +11,12 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string): vo
 }
 
 function upsertLink(rel: string, href: string, extra?: Record<string, string>): void {
-  const selector = extra?.type
-    ? `link[rel="${rel}"][type="${extra.type}"]`
-    : `link[rel="${rel}"]`;
+  let selector = `link[rel="${rel}"]`;
+  if (extra?.title) {
+    selector += `[title="${extra.title}"]`;
+  } else if (extra?.type) {
+    selector += `[type="${extra.type}"]`;
+  }
   let el = document.head.querySelector<HTMLLinkElement>(selector);
   if (!el) {
     el = document.createElement('link');
@@ -40,18 +43,33 @@ function upsertHreflang(hreflang: string, href: string): void {
 export function applyClientSeo(seo: SeoPayload): void {
   if (typeof document === 'undefined') return;
 
+  let llmsFullUrl = seo.llmsUrl.replace(/\/llms\.txt$/i, '/llms-full.txt');
+  if (llmsFullUrl === seo.llmsUrl) llmsFullUrl = `${seo.llmsUrl.replace(/\/+$/, '')}-full.txt`;
+
   document.title = seo.title;
   upsertMeta('name', 'description', seo.description);
   upsertMeta('name', 'keywords', seo.keywords);
   upsertMeta('name', 'robots', seo.robots);
   upsertMeta('name', 'author', 'Brinotech');
+  upsertMeta('name', 'publisher', 'Brinotech');
+  upsertMeta('name', 'distribution', 'global');
+  upsertMeta('name', 'rating', 'general');
+  upsertMeta('name', 'geo.region', 'BD-13');
+  upsertMeta('name', 'geo.placename', 'Dhaka, Bangladesh');
+  upsertMeta('name', 'geo.position', '23.7937;90.4066');
+  upsertMeta('name', 'ICBM', '23.7937, 90.4066');
 
   upsertLink('canonical', seo.canonicalUrl);
-  upsertHreflang('en', seo.canonicalUrl);
-  upsertHreflang('x-default', seo.canonicalUrl);
+  ['en', 'en-US', 'en-GB', 'en-AE', 'en-SG', 'en-AU', 'en-CA', 'x-default'].forEach((lang) =>
+    upsertHreflang(lang, seo.canonicalUrl)
+  );
   upsertLink('alternate', seo.llmsUrl, {
     type: 'text/plain',
     title: 'Brinotech AI Context (llms.txt)',
+  });
+  upsertLink('alternate', llmsFullUrl, {
+    type: 'text/plain',
+    title: 'Brinotech Full Technical & Procurement Dossier',
   });
 
   upsertMeta('property', 'og:locale', 'en_US');
@@ -64,6 +82,7 @@ export function applyClientSeo(seo: SeoPayload): void {
   upsertMeta('property', 'og:image:alt', seo.ogImageAlt);
   upsertMeta('property', 'og:image:width', '1200');
   upsertMeta('property', 'og:image:height', '630');
+  upsertMeta('property', 'og:image:type', 'image/jpeg');
 
   upsertMeta('name', 'twitter:card', seo.twitterCard);
   try {
@@ -71,6 +90,7 @@ export function applyClientSeo(seo: SeoPayload): void {
   } catch {
     // ignore invalid url
   }
+  upsertMeta('name', 'twitter:url', seo.canonicalUrl);
   upsertMeta('name', 'twitter:title', seo.ogTitle);
   upsertMeta('name', 'twitter:description', seo.ogDescription);
   upsertMeta('name', 'twitter:image', seo.ogImage);

@@ -16,12 +16,12 @@ function WhatsAppIcon({ className = 'w-4 h-4' }: { className?: string }) {
 type ActiveFloatingButton = 'estimate' | 'whatsapp';
 
 export function FloatingEstimateControls() {
-  const { currentPath, estimateOpen, openEstimateModal, navigate, siteSettings } = useSite();
+  const { currentPath, estimateOpen, openEstimateModal, navigate, siteSettings, whatsappDraft } = useSite();
   const [dwellOpen, setDwellOpen] = useState(false);
   const [activeFloating, setActiveFloating] = useState<ActiveFloatingButton>('estimate');
 
   const hiddenRoute = currentPath === '/admin';
-  const whatsappHref = buildWhatsAppUrl(siteSettings.phone);
+  const whatsappHref = buildWhatsAppUrl(siteSettings.phone, whatsappDraft || undefined);
 
   // Alternate cleanly between Estimate and WhatsApp as the user scrolls through the page
   useEffect(() => {
