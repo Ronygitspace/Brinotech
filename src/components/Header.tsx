@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Menu, X } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from './ui/ActionButton';
-import { PWAInstallButton } from './PWAInstallButton';
 
 const NAV_LINKS = [
   { label: 'Home', path: '/' },
@@ -180,7 +179,6 @@ export function Header() {
                 >
                   Get an Estimate
                 </ActionButton>
-                <PWAInstallButton variant="dark" />
               </div>
             </div>
           </motion.div>

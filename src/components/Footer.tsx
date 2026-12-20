@@ -3,7 +3,6 @@ import { Facebook, Linkedin, Mail, MapPin, MessageCircle, Phone } from 'lucide-r
 import { useSite } from '../context/SiteContext';
 import { buildWhatsAppUrl } from '../types';
 import { ActionButton } from './ui/ActionButton';
-import { PWAInstallButton } from './PWAInstallButton';
 
 export function Footer() {
   const { siteSettings, navigate, openEstimateModal } = useSite();
@@ -120,7 +119,6 @@ export function Footer() {
               >
                 <MessageCircle className="w-4 h-4" />
               </a>
-              <PWAInstallButton variant="dark" />
             </div>
           </div>
 
