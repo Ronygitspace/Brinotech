@@ -426,7 +426,10 @@ export function HomePage() {
       )}
 
       {/* Client Endorsements Carousel */}
-      <ClientTestimonialsCarousel />
+      <ClientTestimonialsCarousel
+        id="home-testimonials"
+        sectionClassName="py-12 sm:py-16 lg:py-24 bg-white border-t border-slate-100"
+      />
     </div>
   );
 }

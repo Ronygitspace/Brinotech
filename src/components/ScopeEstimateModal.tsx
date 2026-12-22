@@ -94,22 +94,22 @@ const SCOPE_MATRIX: Record<
   },
   'Private LLM & RAG': {
     mvp: {
-      budget: '$14k – $24k',
-      standard: '5 – 7 Weeks',
-      fast: '3 – 5 Weeks',
-      note: 'Self-hosted VPC vector search over contracts/SOPs with clickable inline source citations.',
+      budget: '$45k – $75k',
+      standard: '7 – 10 Weeks',
+      fast: '5 – 7 Weeks',
+      note: 'Isolated VPC RAG pipeline over contracts/SOPs, hybrid vector + BM25 search, inline source citations & evaluation baseline.',
     },
     growth: {
-      budget: '$26k – $46k',
-      standard: '9 – 13 Weeks',
-      fast: '7 – 10 Weeks',
-      note: 'Hybrid semantic + SQL retrieval, Active Directory RBAC permissions & zero external retention.',
+      budget: '$85k – $160k',
+      standard: '12 – 16 Weeks',
+      fast: '9 – 12 Weeks',
+      note: 'Multi-department RAG + SQL tool-calling, custom LoRA/QLoRA fine-tuning, Active Directory RBAC & zero external retention.',
     },
     enterprise: {
-      budget: '$50k+',
-      standard: '14+ Weeks',
-      fast: '10 – 13 Weeks',
-      note: 'Air-gapped on-premise LLM inference cluster, audit logging & custom evaluation harness.',
+      budget: '$175k+',
+      standard: '18+ Weeks',
+      fast: '14 – 17 Weeks',
+      note: 'Air-gapped multi-GPU LLM inference cluster, custom fine-tuned model suite, full compliance audit logging & regression eval harness.',
     },
   },
 };
@@ -191,7 +191,10 @@ export function ScopeEstimateModal() {
   useEffect(() => {
     if (!estimateOpen) return;
     setStatus(null);
-    const matched = TRACKS.find((t) => t.toLowerCase() === estimatePreset.toLowerCase());
+    const presetLow = estimatePreset.toLowerCase();
+    const matched =
+      TRACKS.find((t) => t.toLowerCase() === presetLow) ||
+      TRACKS.find((t) => presetLow.includes(t.toLowerCase()));
     setTrack(matched || 'Web Engineering');
     if (!callDate && businessDays[0]?.value) {
       setCallDate(businessDays[0].value);

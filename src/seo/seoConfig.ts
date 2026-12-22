@@ -132,6 +132,67 @@ export const SERVICE_FAQS: FaqItem[] = [
   },
 ];
 
+export const AI_ARCHITECTURE_STEPS: Array<{ step: string; name: string; text: string }> = [
+  {
+    step: '01',
+    name: 'Domain Dataset & PII Scrub',
+    text: 'Curate real business tickets, contracts, or structured examples, redact PII automatically with Presidio, deduplicate samples, and lock each dataset version with a cryptographic checksum.',
+  },
+  {
+    step: '02',
+    name: 'Baseline Existing Model Trials',
+    text: 'Benchmark candidate open-weight and enterprise models (Llama 3, Qwen 2.5, Mistral, and commercial APIs) side-by-side against your real prompts to establish measurable baseline accuracy, latency, and cost.',
+  },
+  {
+    step: '03',
+    name: 'QLoRA / LoRA Adapter Fine-Tuning',
+    text: 'Freeze base model weights and train auditable, versioned rank adapters in 4-bit QLoRA/LoRA inside your isolated cloud VPC—preserving general reasoning while cutting GPU training cost by 70%+.',
+  },
+  {
+    step: '04',
+    name: 'Golden-Set Regression Gate',
+    text: 'Score every trained checkpoint against 150–500 locked edge cases covering faithfulness (>= 94% target), JSON schema validity, adversarial prompts, and zero PII leakage before release.',
+  },
+  {
+    step: '05',
+    name: 'Canary VPC Rollout & Rollback',
+    text: 'Deploy passing adapters via vLLM inside an isolated AWS, GCP, or Azure Private VPC with shadow traffic burn-in, OpenTelemetry drift monitoring, and sub-30-second adapter rollback.',
+  },
+];
+
+export const AI_ARCHITECTURE_FAQS: FaqItem[] = [
+  {
+    question: 'How does Brinotech fine-tune existing open-weight LLMs (Llama 3, Qwen, Mistral) for enterprise production?',
+    answer:
+      'Brinotech uses a 5-stage LoRA and QLoRA fine-tuning pipeline: PII-scrubbed dataset versioning, baseline trials across candidate open-weight models, frozen-base adapter training inside your isolated VPC, automated golden-set regression gating (>= 94% faithfulness target), and canary rollout via vLLM with instant adapter rollback.',
+  },
+  {
+    question: 'How much does custom LLM fine-tuning, Private VPC RAG, or AI evaluation engineering cost?',
+    answer:
+      'Enterprise AI architecture engagements typically invest $45,000–$75,000 (7–10 weeks) for an isolated Private VPC RAG pipeline or evaluation harness, $85,000–$160,000 (12–16 weeks) for multi-department RAG with custom LoRA/QLoRA fine-tuning and canary serving, and $175,000–$350,000+ for air-gapped multi-GPU enterprise AI platforms with dedicated engineering pods and 100% IP transfer.',
+  },
+  {
+    question: 'How do you trial and benchmark existing AI models before committing to production?',
+    answer:
+      'Before choosing a model vendor or starting training, we build a locked golden test set of 150–500 real operational cases and run parallel apples-to-apples trials across 3–5 models (open-weight VPC models, fine-tuned adapters, and enterprise APIs), scoring accuracy, valid JSON schema rate, p95 latency (<= 1.8s target), and cost per 1,000 calls.',
+  },
+  {
+    question: 'How do you prevent hallucinations, data leaks, and unauthorized tool actions in AI systems?',
+    answer:
+      'Our systems enforce zero-temperature generation constrained strictly to RBAC-filtered citations, pre-retrieval permission checks in Qdrant, strict Zod/Pydantic allowlists on every tool call (zero raw SQL), idempotency keys against duplicate writes, and code-enforced human approval gates for high-value actions.',
+  },
+  {
+    question: 'Can sensitive banking, legal, or healthcare data stay strictly inside our AWS, GCP, or Azure VPC?',
+    answer:
+      'Yes. We deploy air-gapped and isolated Private VPC stacks using vLLM, self-hosted embeddings, and Qdrant vector databases with zero third-party data retention, zero external model egress, encrypted storage, and immutable audit logs aligned with GDPR, HIPAA, and SOC 2 controls.',
+  },
+  {
+    question: 'Which global regions and timezones does Brinotech support for high-ticket AI engineering projects?',
+    answer:
+      'From Dhaka, Bangladesh, our senior AI architects and ML engineers collaborate daily with enterprise teams in the USA (New York, San Francisco, Austin), UK (London), Canada (Toronto), Switzerland (Zurich), Germany (Frankfurt), UAE (Dubai), Saudi Arabia, Singapore, Australia (Sydney), and India with overlapping EST/PST/GMT/CET/GST/SGT/AEST hours, mutual NDA upfront, and 100% client IP ownership.',
+  },
+];
+
 interface CoreServiceEntry {
   anchor: string;
   name: string;
@@ -262,10 +323,10 @@ const CORE_SERVICES_CATALOG: CoreServiceEntry[] = [
       'Self-hosted air-gapped Private LLM and hybrid semantic + BM25 Retrieval-Augmented Generation (RAG) over corporate PDFs, contracts, SOPs, and SQL databases inside your isolated cloud VPC or on-premise servers.',
     aeoAnswer:
       'Brinotech deploys air-gapped Private LLM and hybrid vector + SQL RAG systems (Llama 3 via vLLM + Qdrant) strictly inside your own cloud VPC or on-premise servers with inline citations, RBAC, and zero third-party data retention.',
-    priceRange: '$14,000 – $50,000+',
-    lowPrice: 14000,
-    highPrice: 50000,
-    timeline: '5–14+ Weeks',
+    priceRange: '$45,000 – $350,000+',
+    lowPrice: 45000,
+    highPrice: 350000,
+    timeline: '7–18+ Weeks',
     deliverables: [
       'Air-gapped & Private VPC open-weight LLM hosting',
       'Hybrid semantic + BM25 search over PDFs, SOPs & SQL',
@@ -650,7 +711,7 @@ export function getRouteSeo({
     return {
       title,
       description,
-      keywords: `${coreKeywords}, air-gapped LLM hosting, Qdrant vector search, custom ERP CRM integration, dedicated engineering pods, custom software development pricing, AI voice agent agency`,
+      keywords: `${coreKeywords}, enterprise LLM fine-tuning company, LoRA QLoRA fine-tuning service, hire AI model fine-tuning engineers, Llama 3 Qwen Mistral enterprise fine-tuning, AI model evaluation harness, private VPC LLM deployment, grounded enterprise RAG architecture, Qdrant vector search, air-gapped LLM hosting, deterministic AI tool-calling orchestration, custom ERP CRM integration, dedicated engineering pods, custom software development pricing, AI voice agent agency`,
       canonicalUrl,
       robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       ogType: 'website',
@@ -677,22 +738,186 @@ export function getRouteSeo({
             about: { '@id': `${cleanOrigin}/#organization` },
             speakable: {
               '@type': 'SpeakableSpecification',
-              cssSelector: ['[data-speakable="true"]', '#services-faq article h3', '#services-faq article p'],
+              cssSelector: [
+                '[data-speakable="true"]',
+                '#services-ai-architecture [data-speakable="true"]',
+                '#services-ai-faqs summary',
+                '#services-ai-faqs p',
+                '#services-faq article h3',
+                '#services-faq article p',
+              ],
             },
             mainEntity: {
               '@type': 'ItemList',
               name: 'Brinotech Core Engineering Services',
-              numberOfItems: CORE_SERVICES_CATALOG.length,
-              itemListElement: CORE_SERVICES_CATALOG.map((srv, idx) => ({
-                '@type': 'ListItem',
-                position: idx + 1,
-                name: srv.name,
-                url: `${cleanOrigin}${srv.urlPath}`,
-                item: { '@id': `${canonicalUrl}#${srv.anchor}-service` },
-              })),
+              numberOfItems: CORE_SERVICES_CATALOG.length + 1,
+              itemListElement: [
+                ...CORE_SERVICES_CATALOG.map((srv, idx) => ({
+                  '@type': 'ListItem',
+                  position: idx + 1,
+                  name: srv.name,
+                  url: `${cleanOrigin}${srv.urlPath}`,
+                  item: { '@id': `${canonicalUrl}#${srv.anchor}-service` },
+                })),
+                {
+                  '@type': 'ListItem',
+                  position: CORE_SERVICES_CATALOG.length + 1,
+                  name: 'Enterprise LLM Fine-Tuning, Evaluation & Private AI Architecture',
+                  url: `${canonicalUrl}#services-ai-architecture`,
+                  item: { '@id': `${canonicalUrl}#llm-finetuning-service` },
+                },
+              ],
             },
           },
           ...dedicatedServiceNodes,
+          {
+            '@type': 'Service',
+            '@id': `${canonicalUrl}#llm-finetuning-service`,
+            name: 'Enterprise LLM Fine-Tuning, Model Trials & Private AI Systems',
+            alternateName: 'LoRA/QLoRA Fine-Tuning, AI Evaluation Harness & Private VPC RAG Engineering',
+            serviceType: 'Enterprise AI Model Fine-Tuning & Production ML Engineering',
+            url: `${canonicalUrl}#services-ai-architecture`,
+            description:
+              'Production engineering for fine-tuning existing open-weight LLMs (Llama 3, Qwen 2.5, Mistral) using LoRA/QLoRA, running side-by-side model benchmark trials, deploying zero-egress Private VPC RAG with RBAC citations, and building strict Zod/Pydantic guardrailed tool-calling workflows.',
+            provider: { '@id': `${cleanOrigin}/#organization` },
+            areaServed: [
+              { '@type': 'Place', name: 'Worldwide' },
+              ...TARGET_COUNTRIES.map((c) => ({ '@type': 'Country', name: c.name })),
+            ],
+            audience: {
+              '@type': 'BusinessAudience',
+              audienceType:
+                'Enterprise CTOs, VPs of Engineering, Heads of AI, banking, healthcare, legal, and high-growth SaaS teams across USA, UK, Canada, Europe, UAE, Singapore, and Australia',
+            },
+            serviceOutput:
+              'Versioned LoRA/QLoRA adapters, automated golden-set eval harness, isolated VPC vLLM serving stack, and RBAC-enforced RAG architecture with 100% client IP ownership',
+            offers: {
+              '@type': 'Offer',
+              url: `${canonicalUrl}#services-ai-architecture`,
+              priceCurrency: 'USD',
+              availability: 'https://schema.org/InStock',
+              priceSpecification: {
+                '@type': 'PriceSpecification',
+                priceCurrency: 'USD',
+                minPrice: 45000,
+                maxPrice: 350000,
+              },
+              description:
+                'Fixed-scope or dedicated AI pods ($45k–$350k+ USD). 7–18+ weeks. Mutual NDA, zero third-party model retention, and 100% IP transfer.',
+            },
+            hasOfferCatalog: {
+              '@type': 'OfferCatalog',
+              name: 'Enterprise AI Architecture & Fine-Tuning Deliverables',
+              itemListElement: [
+                {
+                  '@type': 'Offer',
+                  position: 1,
+                  itemOffered: {
+                    '@type': 'Service',
+                    name: 'LoRA / QLoRA Fine-Tuning of Existing Open-Weight LLMs',
+                  },
+                },
+                {
+                  '@type': 'Offer',
+                  position: 2,
+                  itemOffered: {
+                    '@type': 'Service',
+                    name: 'Multi-Model Benchmarking Trials & Automated Golden-Set Evaluation Harness',
+                  },
+                },
+                {
+                  '@type': 'Offer',
+                  position: 3,
+                  itemOffered: {
+                    '@type': 'Service',
+                    name: 'Zero-Egress Private VPC RAG with Hybrid Search & RBAC Citations',
+                  },
+                },
+                {
+                  '@type': 'Offer',
+                  position: 4,
+                  itemOffered: {
+                    '@type': 'Service',
+                    name: 'Deterministic AI Tool-Calling Orchestration & Human Approval Gates',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            '@type': 'HowTo',
+            '@id': `${canonicalUrl}#ai-finetuning-howto`,
+            name: 'How Brinotech Builds AI Systems & Fine-Tunes Existing Models',
+            description:
+              'Clean 5-stage production blueprint for adapting existing open-weight LLMs (Llama 3, Qwen, Mistral) with PII scrubbing, baseline benchmarking, QLoRA/LoRA training, regression gates, and isolated VPC rollout.',
+            totalTime: 'P8W',
+            tool: [
+              { '@type': 'HowToTool', name: 'PyTorch & PEFT / TRL (QLoRA / LoRA)' },
+              { '@type': 'HowToTool', name: 'vLLM Private Inference Server' },
+              { '@type': 'HowToTool', name: 'Qdrant Hybrid Vector + BM25 Search' },
+              { '@type': 'HowToTool', name: 'OpenTelemetry & Automated Eval Harness' },
+            ],
+            step: AI_ARCHITECTURE_STEPS.map((st, idx) => ({
+              '@type': 'HowToStep',
+              position: idx + 1,
+              name: st.name,
+              text: st.text,
+              url: `${canonicalUrl}#services-ai-architecture`,
+            })),
+            provider: { '@id': `${cleanOrigin}/#organization` },
+          },
+          {
+            '@type': 'TechArticle',
+            '@id': `${canonicalUrl}#ai-engineering-blueprint-article`,
+            headline: 'How We Build AI Systems & Fine-Tune Existing Models (Production Blueprint)',
+            description:
+              'Reference engineering architecture and code blueprints for LoRA/QLoRA fine-tuning, side-by-side LLM evaluation trials, zero-egress Private VPC RAG with inline citations, and Zod/Pydantic tool-calling orchestration.',
+            url: `${canonicalUrl}#services-ai-architecture`,
+            inLanguage: 'en',
+            proficiencyLevel: 'Expert',
+            author: { '@id': `${cleanOrigin}/#organization` },
+            publisher: { '@id': `${cleanOrigin}/#organization` },
+            about: [
+              { '@type': 'Thing', name: 'Large Language Model Fine-Tuning (LoRA / QLoRA)' },
+              { '@type': 'Thing', name: 'Retrieval-Augmented Generation (Private VPC RAG)' },
+              { '@type': 'Thing', name: 'AI Model Evaluation & Benchmarking' },
+              { '@type': 'Thing', name: 'Deterministic AI Workflow Orchestration' },
+            ],
+            hasPart: [
+              {
+                '@type': 'SoftwareSourceCode',
+                name: 'train_existing_model.py',
+                programmingLanguage: 'Python',
+                runtimePlatform: 'PyTorch / PEFT / BitsAndBytes',
+                description: '4-bit QLoRA / LoRA adapter training script with automated faithfulness and PII regression gates.',
+                url: `${canonicalUrl}#services-ai-architecture`,
+              },
+              {
+                '@type': 'SoftwareSourceCode',
+                name: 'private_rag_pipeline.py',
+                programmingLanguage: 'Python',
+                runtimePlatform: 'FastAPI / Qdrant / vLLM',
+                description: 'RBAC-filtered hybrid vector and BM25 retrieval pipeline returning inline verified citations.',
+                url: `${canonicalUrl}#services-ai-architecture`,
+              },
+              {
+                '@type': 'SoftwareSourceCode',
+                name: 'eval_benchmark.py',
+                programmingLanguage: 'Python',
+                runtimePlatform: 'Automated AI Eval Harness',
+                description: 'Parallel candidate model trial runner comparing accuracy, JSON validity, p95 latency, and unit cost.',
+                url: `${canonicalUrl}#services-ai-architecture`,
+              },
+              {
+                '@type': 'SoftwareSourceCode',
+                name: 'tool_orchestrator.ts',
+                programmingLanguage: 'TypeScript',
+                runtimePlatform: 'Node.js / Zod',
+                description: 'Strict schema-validated, idempotent AI tool-calling executor with human approval gates and audit logging.',
+                url: `${canonicalUrl}#services-ai-architecture`,
+              },
+            ],
+          },
           buildHowToNode(
             cleanOrigin,
             canonicalUrl,
@@ -703,7 +928,7 @@ export function getRouteSeo({
             { name: 'Home', path: '/' },
             { name: 'Services', path: '/services' },
           ]),
-          buildFaqNode(cleanOrigin, canonicalUrl),
+          buildFaqNode(cleanOrigin, canonicalUrl, [...SERVICE_FAQS, ...AI_ARCHITECTURE_FAQS]),
         ],
       },
     };
@@ -1639,6 +1864,7 @@ export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: 
       ),
     `- **AI Automation Workflow** (${cleanOrigin}/services/ai-automation-workflows): Automate any task across your CRM, email, spreadsheets, ERP, and internal apps—with smart AI routing, multi-step triggers, approvals, and full audit trails.`,
     `- **AI Voice Agents** (${cleanOrigin}/services/ai-voice-agents): Sub-500ms inbound and outbound multilingual AI voice agents over SIP/Twilio with live human warm transfer.`,
+    `- **Enterprise LLM Fine-Tuning & AI Architecture Blueprint** (${cleanOrigin}/services#services-ai-architecture): 5-stage QLoRA/LoRA fine-tuning of Llama 3, Qwen 2.5, and Mistral inside isolated VPCs, side-by-side golden-set model trials, zero-egress Private RAG with RBAC citations, and strict Zod/Pydantic tool-calling workflows ($45,000–$350,000+ USD, 100% IP ownership).`,
     `- **${DEDICATED_TEAMS_CATALOG.name}** (${cleanOrigin}${DEDICATED_TEAMS_CATALOG.urlPath}): ${DEDICATED_TEAMS_CATALOG.description}`,
     '',
     '## Dedicated Service Landing Pages',
@@ -1682,6 +1908,8 @@ export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: 
       '',
       '## Commercial, Security & Procurement FAQs',
       ...SERVICE_FAQS.flatMap((f) => [`### ${f.question}`, f.answer, '']),
+      '## AI Systems Engineering & Model Fine-Tuning FAQs',
+      ...AI_ARCHITECTURE_FAQS.flatMap((f) => [`### ${f.question}`, f.answer, '']),
       '## Contact & NDA Scoping FAQs',
       ...CONTACT_FAQS.flatMap((f) => [`### ${f.question}`, f.answer, ''])
     );
@@ -1769,6 +1997,7 @@ export function renderSsrBodyFallback({
       `<h1>Custom Software, Mobile Apps, AI Automation &amp; Private LLM Services</h1>`,
       `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
       `<h2>Core Engineering Services</h2><ul>${SERVICE_LANDING_PAGES.map((s) => `<li><a href="${escapeHtmlAttr(s.path)}"><strong>${escapeHtmlText(s.name)}</strong></a> — ${escapeHtmlText(s.aeoDirectAnswer)}</li>`).join('')}</ul>`,
+      `<section id="services-ai-architecture"><h2>How We Build AI Systems &amp; Fine-Tune Existing Models</h2><p data-speakable="true">Brinotech engineers production AI systems and fine-tunes existing open-weight LLMs (Llama 3, Qwen 2.5, Mistral) using LoRA/QLoRA inside isolated AWS, GCP, or Azure Private VPCs—with automated golden-set trials, zero-egress RAG citations, and strict Zod/Pydantic tool validation. Typical investment: $45,000–$350,000+ USD with mutual NDA and 100% client IP ownership.</p><ol>${AI_ARCHITECTURE_STEPS.map((st) => `<li><strong>${escapeHtmlText(st.name)}</strong>: ${escapeHtmlText(st.text)}</li>`).join('')}</ol>${AI_ARCHITECTURE_FAQS.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}</section>`,
       `<h2>5-Phase Delivery Process</h2><ol>${DELIVERY_PHASES.map((ph) => `<li><strong>${escapeHtmlText(ph.name)}</strong>: ${escapeHtmlText(ph.text)}</li>`).join('')}</ol>`,
       `<h2>Frequently Asked Questions</h2>${SERVICE_FAQS.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
     ].join('');

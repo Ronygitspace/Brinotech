@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
-import Lenis from 'lenis';
 import { SiteProvider, useSite } from './context/SiteContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -9,19 +8,34 @@ import { FloatingEstimateControls } from './components/FloatingEstimateControls'
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ScrollProgressBar } from './components/ui/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
-import { ServicesPage } from './pages/ServicesPage';
-import { PortfolioPage } from './pages/PortfolioPage';
-import { ProjectDetailPage } from './pages/ProjectDetailPage';
-import { AboutPage } from './pages/AboutPage';
-import { CareersPage } from './pages/CareersPage';
-import { ContactPage } from './pages/ContactPage';
-import { PrivacyPage, TermsPage } from './pages/LegalPages';
-import { ServiceLandingPage } from './pages/ServiceLandingPage';
-import { LocationLandingPage } from './pages/LocationLandingPage';
 import { getRouteSeo } from './seo/seoConfig';
 import { applyClientSeo } from './seo/applyClientSeo';
+import {
+  loadAboutPage,
+  loadAdminPage,
+  loadCareersPage,
+  loadContactPage,
+  loadLocationLandingPage,
+  loadPortfolioPage,
+  loadPrivacyPage,
+  loadProjectDetailPage,
+  loadServiceLandingPage,
+  loadServicesPage,
+  loadTermsPage,
+} from './utils/routePrefetch';
 
-const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+// Secondary routes are code-split so Google visitors landing on `/` download only HomePage.
+const ServicesPage = lazy(loadServicesPage);
+const PortfolioPage = lazy(loadPortfolioPage);
+const ProjectDetailPage = lazy(loadProjectDetailPage);
+const AboutPage = lazy(loadAboutPage);
+const CareersPage = lazy(loadCareersPage);
+const ContactPage = lazy(loadContactPage);
+const PrivacyPage = lazy(loadPrivacyPage);
+const TermsPage = lazy(loadTermsPage);
+const ServiceLandingPage = lazy(loadServiceLandingPage);
+const LocationLandingPage = lazy(loadLocationLandingPage);
+const AdminPage = lazy(loadAdminPage);
 
 function AppRoutes() {
   const { currentPath, estimateOpen, projects, siteSettings, banners } = useSite();
@@ -37,6 +51,27 @@ function AppRoutes() {
     });
     applyClientSeo(seo);
   }, [currentPath, projects, siteSettings, banners]);
+
+  // Warm the most common secondary routes quietly once the browser is idle
+  useEffect(() => {
+    const warm = () => {
+      void loadServicesPage();
+      void loadAboutPage();
+      void loadPortfolioPage();
+    };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (h: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(warm, { timeout: 2500 });
+      return () => {
+        win.cancelIdleCallback?.(id);
+      };
+    }
+    const timer = globalThis.setTimeout(warm, 1800);
+    return () => globalThis.clearTimeout(timer);
+  }, []);
 
   // Privacy-friendly pageview & click analytics (skips /admin)
   useEffect(() => {
@@ -99,40 +134,54 @@ function AppRoutes() {
     return () => document.removeEventListener('click', onClick, { capture: true });
   }, []);
 
-  const lenisRef = React.useRef<Lenis | null>(null);
+  const lenisRef = React.useRef<{ scrollTo: (y: number, opts?: { immediate?: boolean }) => void; destroy: () => void; raf: (t: number) => void } | null>(null);
 
-  // Smooth inertial scrolling via Lenis (disabled automatically when reduced-motion or modal open)
+  // Lazy-load smooth scroll only on fine-pointer desktop devices after initial paint
   useEffect(() => {
     if (estimateOpen) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    let lenis: Lenis | null = null;
+    if (!window.matchMedia?.('(pointer: fine)').matches) return;
+
+    let cancelled = false;
     let rafId = 0;
-    try {
-      lenis = new Lenis({
-        duration: 0.95,
-        smoothWheel: true,
-        touchMultiplier: 1.4,
-      });
-      lenisRef.current = lenis;
-      const raf = (time: number) => {
-        lenis?.raf(time);
-        rafId = requestAnimationFrame(raf);
-      };
-      rafId = requestAnimationFrame(raf);
-    } catch {
-      lenis = null;
-    }
+
+    const timer = window.setTimeout(() => {
+      void import('lenis')
+        .then(({ default: Lenis }) => {
+          if (cancelled) return;
+          const lenis = new Lenis({
+            duration: 0.9,
+            smoothWheel: true,
+          });
+          lenisRef.current = lenis;
+          const raf = (time: number) => {
+            lenis.raf(time);
+            rafId = requestAnimationFrame(raf);
+          };
+          rafId = requestAnimationFrame(raf);
+        })
+        .catch(() => {
+          // fall back silently to native scrolling
+        });
+    }, 600);
+
     return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
       if (rafId) cancelAnimationFrame(rafId);
+      lenisRef.current?.destroy();
       lenisRef.current = null;
-      lenis?.destroy();
     };
   }, [estimateOpen]);
 
   // Immediate 0ms scroll reset on route change
   useEffect(() => {
-    if (!window.location.hash && lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
+    if (!window.location.hash) {
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
     }
   }, [currentPath]);
 
@@ -158,16 +207,12 @@ function AppRoutes() {
     content = <CareersPage />;
   } else if (currentPath === '/contact') {
     content = <ContactPage />;
-  } else if (currentPath === '/privacy') {
+  } else if (currentPath === '/privacy' || currentPath === '/privacy-policy') {
     content = <PrivacyPage />;
   } else if (currentPath === '/terms-and-conditions') {
     content = <TermsPage />;
   } else if (currentPath === '/admin') {
-    content = (
-      <Suspense fallback={<div className="min-h-[65vh] bg-white" />}>
-        <AdminPage />
-      </Suspense>
-    );
+    content = <AdminPage />;
   } else {
     content = <HomePage />;
   }
@@ -177,7 +222,9 @@ function AppRoutes() {
       <ScrollProgressBar />
       <Header />
       <main className="flex-1">
-        <div key={currentPath}>{content}</div>
+        <Suspense fallback={<div className="min-h-[70vh] bg-white" />}>
+          <div key={currentPath}>{content}</div>
+        </Suspense>
       </main>
       <Footer />
       <OfflineIndicator />

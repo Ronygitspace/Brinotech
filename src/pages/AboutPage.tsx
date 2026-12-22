@@ -3,6 +3,8 @@ import { Award, CheckCircle2, Smile, ThumbsUp } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
 import { AnimatedCounter, PageBanner, Reveal, SmartImage } from '../components/ui/MotionPrimitives';
+import { TechStackMatrix } from '../components/TechStackMatrix';
+import { ClientTestimonialsCarousel } from '../components/ClientTestimonialsCarousel';
 
 const TOOLS = [
   { name: 'Python', src: '/static/images/tools/0py.png' },
@@ -108,33 +110,60 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* Tech Stack */}
-      <section className="py-12 sm:py-16 lg:py-24 bg-white">
+      {/* Interactive Tech Stack Matrix */}
+      <TechStackMatrix
+        id="about-tech-stack"
+        sectionClassName="py-12 sm:py-16 lg:py-24 bg-white"
+        title="Our Tools & Technologies"
+        subtitle="Filter by track or click any technology to explore our production experience and companion tools."
+      />
+
+      {/* Core Languages & Runtimes Logo Strip */}
+      <section className="py-12 sm:py-16 bg-slate-50 border-t border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="max-w-2xl mb-9 sm:mb-12">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-3">
-              Our tools &amp; technologies
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 mb-0">
-              Our multidisciplinary team and industry partners give you access to an extensive network of services, tools, and technologies.
-            </p>
+          <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
+            <div className="max-w-2xl">
+              <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#b45309] mb-2">
+                Core Ecosystem
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">
+                Languages &amp; Runtimes We Ship Daily
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 mb-0">
+                Battle-tested engineering tools powering 201+ delivered web, mobile, and enterprise AI systems.
+              </p>
+            </div>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 shrink-0">
+              {TOOLS.length} Core Technologies
+            </span>
           </Reveal>
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
             {TOOLS.map((tool, idx) => (
-              <Reveal key={tool.name} delay={(idx % 6) * 0.04}>
-                <div className="h-20 sm:h-24 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-[#fbac3b] hover:shadow-sm transition-all flex items-center justify-center p-3 sm:p-4">
-                  <SmartImage
-                    src={tool.src}
-                    alt={tool.name}
-                    className="max-h-9 sm:max-h-11 w-auto object-contain"
-                  />
+              <Reveal key={tool.name} delay={(idx % 6) * 0.035}>
+                <div className="group h-28 rounded-2xl border border-slate-200 bg-white hover:border-[#fbac3b] hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.18)] transition-all duration-200 flex flex-col items-center justify-center gap-2.5 p-4">
+                  <div className="h-10 flex items-center justify-center">
+                    <SmartImage
+                      src={tool.src}
+                      alt={tool.name}
+                      className="max-h-9 w-auto object-contain group-hover:scale-105 transition-transform duration-200"
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-slate-700 group-hover:text-slate-900 transition-colors">
+                    {tool.name}
+                  </span>
                 </div>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
+
+      {/* Enterprise Partner Testimonials Carousel */}
+      <ClientTestimonialsCarousel
+        id="about-testimonials"
+        sectionClassName="py-12 sm:py-16 lg:py-24 bg-white border-t border-slate-100"
+      />
     </div>
   );
 }

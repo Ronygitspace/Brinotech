@@ -15,6 +15,9 @@ import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
 import { PageBanner, Reveal, SmartImage } from '../components/ui/MotionPrimitives';
 import { DeliveryProcessAnimated } from '../components/DeliveryProcessAnimated';
+import { TechStackMatrix } from '../components/TechStackMatrix';
+import { AiEngineeringBlueprint } from '../components/AiEngineeringBlueprint';
+import { ClientTestimonialsCarousel } from '../components/ClientTestimonialsCarousel';
 import { GLOBAL_HUBS, SERVICE_FAQS } from '../seo/seoConfig';
 import { LOCATION_LANDING_PAGES } from '../seo/landingPagesData';
 
@@ -207,6 +210,18 @@ export function ServicesPage() {
         </div>
       </section>
 
+      {/* Interactive Technology Stack Matrix */}
+      <TechStackMatrix
+        id="services-tech-stack"
+        sectionClassName="py-12 sm:py-16 lg:py-24 bg-white border-b border-slate-100"
+      />
+
+      {/* Interactive AI Code Snippet Preview & Architecture Diagram Modal */}
+      <AiEngineeringBlueprint
+        id="services-ai-architecture"
+        sectionClassName="py-12 sm:py-16 lg:py-24 bg-slate-50 border-b border-slate-100"
+      />
+
       {/* Dedicated Team Staffing */}
       <section id="dedicated-teams" className="py-12 sm:py-16 lg:py-24 bg-white scroll-mt-24 sm:scroll-mt-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -337,6 +352,12 @@ export function ServicesPage() {
           </div>
         </div>
       </section>
+
+      {/* Enterprise Partner Testimonials Carousel */}
+      <ClientTestimonialsCarousel
+        id="services-testimonials"
+        sectionClassName="py-12 sm:py-16 lg:py-24 bg-slate-50 border-t border-slate-100"
+      />
     </div>
   );
 }
