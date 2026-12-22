@@ -1,4 +1,11 @@
 import { resolveMediaUrl, normalizePathname, type BannersMap, type Project, type SiteSettings } from '../types';
+import {
+  DELIVERY_PHASES,
+  LOCATION_LANDING_PAGES,
+  SERVICE_LANDING_PAGES,
+  getLocationLandingBySlug,
+  getServiceLandingBySlug,
+} from './landingPagesData';
 
 export interface FaqItem {
   question: string;
@@ -150,7 +157,7 @@ const CORE_SERVICES_CATALOG: CoreServiceEntry[] = [
     name: 'Custom Software Development',
     alternateName: 'Bespoke Enterprise Software & Legacy Modernization',
     serviceType: 'Enterprise & Bespoke Software Engineering',
-    urlPath: '/services#custom-software',
+    urlPath: '/services/custom-software',
     description:
       'Custom enterprise software platforms, legacy system modernization, ERP/SAP & CRM integrations, internal operations automation, and SOC2/GDPR-aligned backend architecture built with 100% client IP ownership.',
     aeoAnswer:
@@ -175,7 +182,7 @@ const CORE_SERVICES_CATALOG: CoreServiceEntry[] = [
     name: 'Advanced Web Engineering',
     alternateName: 'Multi-Tenant SaaS & Headless Commerce Engineering',
     serviceType: 'SaaS & Headless Web Platform Engineering',
-    urlPath: '/services#web-engineering',
+    urlPath: '/services/web-engineering',
     description:
       'Multi-tenant B2B SaaS products, bespoke headless e-commerce storefronts, real-time WebSocket client portals, multi-currency financial ledgers, and scalable cloud microservices on AWS and GCP.',
     aeoAnswer:
@@ -200,7 +207,7 @@ const CORE_SERVICES_CATALOG: CoreServiceEntry[] = [
     name: 'AI Agent Development',
     alternateName: 'Enterprise AI Voice Agents & Autonomous AI Workflow Automation',
     serviceType: 'Enterprise Voice AI & Autonomous Workflow Automation',
-    urlPath: '/services#ai-agents',
+    urlPath: '/services/ai-automation-workflows',
     description:
       'Sub-500ms multilingual inbound and outbound AI voice agents over SIP/Twilio plus autonomous AI workflow automation connecting CRMs, ERPs, email, spreadsheets, and internal ops—automate any task with audit trails and live human handoff.',
     aeoAnswer:
@@ -225,7 +232,7 @@ const CORE_SERVICES_CATALOG: CoreServiceEntry[] = [
     name: 'Mobile App Development',
     alternateName: 'Native iOS, Android & Flutter Cross-Platform App Development',
     serviceType: 'Native iOS, Android & Cross-Platform App Development',
-    urlPath: '/services#mobile-apps',
+    urlPath: '/services/mobile-apps',
     description:
       'Native iOS (Swift), native Android (Kotlin), and Flutter cross-platform mobile apps for consumer commerce, fintech wallets, telehealth, and offline-first field operations through App Store and Play Store launch.',
     aeoAnswer:
@@ -250,7 +257,7 @@ const CORE_SERVICES_CATALOG: CoreServiceEntry[] = [
     name: 'Private LLM & RAG Systems',
     alternateName: 'Air-Gapped Private VPC LLM & Enterprise Vector Search',
     serviceType: 'Private Large Language Model & Vector Search Architecture',
-    urlPath: '/services#private-rag',
+    urlPath: '/services/private-llm-rag',
     description:
       'Self-hosted air-gapped Private LLM and hybrid semantic + BM25 Retrieval-Augmented Generation (RAG) over corporate PDFs, contracts, SOPs, and SQL databases inside your isolated cloud VPC or on-premise servers.',
     aeoAnswer:
@@ -488,11 +495,11 @@ function buildBreadcrumbNode(origin: string, items: Array<{ name: string; path: 
   };
 }
 
-function buildFaqNode(origin: string, pageUrl: string) {
+function buildFaqNode(origin: string, pageUrl: string, faqs: FaqItem[] = SERVICE_FAQS) {
   return {
     '@type': 'FAQPage',
     '@id': `${pageUrl}#faq`,
-    mainEntity: SERVICE_FAQS.map((f) => ({
+    mainEntity: faqs.map((f) => ({
       '@type': 'Question',
       name: f.question,
       acceptedAnswer: {
@@ -501,6 +508,23 @@ function buildFaqNode(origin: string, pageUrl: string) {
       },
     })),
     publisher: { '@id': `${origin}/#organization` },
+  };
+}
+
+function buildHowToNode(origin: string, pageUrl: string, name: string, description: string) {
+  return {
+    '@type': 'HowTo',
+    '@id': `${pageUrl}#delivery-process`,
+    name,
+    description,
+    step: DELIVERY_PHASES.map((phase, idx) => ({
+      '@type': 'HowToStep',
+      position: idx + 1,
+      name: phase.name,
+      text: phase.text,
+      url: `${pageUrl}#phase-${phase.step}`,
+    })),
+    provider: { '@id': `${origin}/#organization` },
   };
 }
 
@@ -669,6 +693,12 @@ export function getRouteSeo({
             },
           },
           ...dedicatedServiceNodes,
+          buildHowToNode(
+            cleanOrigin,
+            canonicalUrl,
+            'How Brinotech Delivers Enterprise Software & AI Systems',
+            'Structured 5-phase engineering delivery from NDA discovery blueprint to production deployment and 100% IP handover.'
+          ),
           buildBreadcrumbNode(cleanOrigin, [
             { name: 'Home', path: '/' },
             { name: 'Services', path: '/services' },
@@ -677,6 +707,179 @@ export function getRouteSeo({
         ],
       },
     };
+  }
+
+  // Dedicated high-intent service landing pages (/services/:slug)
+  if (path.startsWith('/services/')) {
+    const slug = path.split('/')[2] || '';
+    const srv = getServiceLandingBySlug(slug);
+    if (srv) {
+      const ogImage = absUrl(cleanOrigin, srv.imageUrl, '/src/assets/images/banner_services_tech_1796941754858.jpg');
+      return {
+        title: srv.metaTitle,
+        description: srv.metaDescription,
+        keywords: `${srv.keywords.join(', ')}, ${coreKeywords}`,
+        canonicalUrl,
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+        ogType: 'website',
+        ogTitle: srv.metaTitle,
+        ogDescription: srv.metaDescription,
+        ogImage,
+        ogImageAlt: srv.imageAlt,
+        ogSiteName: 'Brinotech',
+        twitterCard: 'summary_large_image',
+        llmsUrl,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            orgNode,
+            websiteNode,
+            {
+              '@type': 'WebPage',
+              '@id': `${canonicalUrl}#webpage`,
+              url: canonicalUrl,
+              name: srv.metaTitle,
+              description: srv.metaDescription,
+              inLanguage: 'en',
+              isPartOf: { '@id': `${cleanOrigin}/#website` },
+              about: { '@id': `${canonicalUrl}#service` },
+              primaryImageOfPage: { '@type': 'ImageObject', url: ogImage },
+              speakable: {
+                '@type': 'SpeakableSpecification',
+                cssSelector: ['h1', '[data-speakable="true"]', '#landing-faq article h3', '#landing-faq article p'],
+              },
+            },
+            {
+              '@type': 'Service',
+              '@id': `${canonicalUrl}#service`,
+              name: srv.name,
+              serviceType: srv.serviceType,
+              url: canonicalUrl,
+              description: srv.aeoDirectAnswer,
+              provider: { '@id': `${cleanOrigin}/#organization` },
+              areaServed: [
+                { '@type': 'Place', name: 'Worldwide' },
+                ...TARGET_COUNTRIES.map((c) => ({ '@type': 'Country', name: c.name })),
+              ],
+              audience: { '@type': 'BusinessAudience', audienceType: srv.idealFor },
+              serviceOutput: `${srv.name} production system with full source code and documentation`,
+              availableChannel: {
+                '@type': 'ServiceChannel',
+                serviceUrl: `${cleanOrigin}/contact`,
+                servicePhone: siteSettings.phone || '+880 1787-706302',
+                availableLanguage: ['English', 'Bengali'],
+              },
+              offers: {
+                '@type': 'Offer',
+                url: canonicalUrl,
+                priceCurrency: 'USD',
+                availability: 'https://schema.org/InStock',
+                priceSpecification: {
+                  '@type': 'PriceSpecification',
+                  priceCurrency: 'USD',
+                  minPrice: srv.lowPrice,
+                  maxPrice: srv.highPrice,
+                },
+                description: `Typical timeline: ${srv.timeline}. ${srv.complianceSummary}`,
+              },
+              hasOfferCatalog: {
+                '@type': 'OfferCatalog',
+                name: `${srv.name} Deliverables`,
+                itemListElement: srv.deliverables.map((d, idx) => ({
+                  '@type': 'Offer',
+                  position: idx + 1,
+                  itemOffered: { '@type': 'Service', name: d },
+                })),
+              },
+            },
+            buildHowToNode(
+              cleanOrigin,
+              canonicalUrl,
+              `How Brinotech Builds ${srv.name}`,
+              `End-to-end 5-phase delivery process for ${srv.name} (${srv.timeline}).`
+            ),
+            buildBreadcrumbNode(cleanOrigin, [
+              { name: 'Home', path: '/' },
+              { name: 'Services', path: '/services' },
+              { name: srv.shortName, path: srv.path },
+            ]),
+            buildFaqNode(cleanOrigin, canonicalUrl, srv.faqs),
+          ],
+        },
+      };
+    }
+  }
+
+  // Dedicated global location / market landing pages (/locations/:slug)
+  if (path.startsWith('/locations/')) {
+    const slug = path.split('/')[2] || '';
+    const loc = getLocationLandingBySlug(slug);
+    if (loc) {
+      const ogImage = absUrl(cleanOrigin, loc.imageUrl, '/src/assets/images/banner_home_hero_1796941753927.jpg');
+      return {
+        title: loc.metaTitle,
+        description: loc.metaDescription,
+        keywords: `${loc.keywords.join(', ')}, ${coreKeywords}`,
+        canonicalUrl,
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+        ogType: 'website',
+        ogTitle: loc.metaTitle,
+        ogDescription: loc.metaDescription,
+        ogImage,
+        ogImageAlt: loc.imageAlt,
+        ogSiteName: 'Brinotech',
+        twitterCard: 'summary_large_image',
+        llmsUrl,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            orgNode,
+            websiteNode,
+            {
+              '@type': 'WebPage',
+              '@id': `${canonicalUrl}#webpage`,
+              url: canonicalUrl,
+              name: loc.metaTitle,
+              description: loc.metaDescription,
+              inLanguage: 'en',
+              isPartOf: { '@id': `${cleanOrigin}/#website` },
+              about: { '@id': `${canonicalUrl}#regional-service` },
+              primaryImageOfPage: { '@type': 'ImageObject', url: ogImage },
+              speakable: {
+                '@type': 'SpeakableSpecification',
+                cssSelector: ['h1', '[data-speakable="true"]', '#landing-faq article h3', '#landing-faq article p'],
+              },
+            },
+            {
+              '@type': 'Service',
+              '@id': `${canonicalUrl}#regional-service`,
+              name: `Brinotech Software & AI Engineering — ${loc.regionLabel}`,
+              serviceType: 'Custom Software Development, Private LLM & AI Automation',
+              url: canonicalUrl,
+              description: loc.aeoDirectAnswer,
+              provider: { '@id': `${cleanOrigin}/#organization` },
+              areaServed: {
+                '@type': 'Country',
+                name: loc.countryName,
+                identifier: loc.countryCode,
+              },
+              availableChannel: {
+                '@type': 'ServiceChannel',
+                serviceUrl: `${cleanOrigin}/contact`,
+                servicePhone: siteSettings.phone || '+880 1787-706302',
+                availableLanguage: ['English', 'Bengali'],
+              },
+            },
+            buildBreadcrumbNode(cleanOrigin, [
+              { name: 'Home', path: '/' },
+              { name: 'Global Services', path: '/services' },
+              { name: loc.shortLabel, path: loc.path },
+            ]),
+            buildFaqNode(cleanOrigin, canonicalUrl, loc.faqs),
+          ],
+        },
+      };
+    }
   }
 
   if (path === '/portfolio') {
@@ -1003,7 +1206,7 @@ export function getRouteSeo({
   }
 
   if (path === '/privacy') {
-    const title = 'Privacy Policy | Brinotech';
+    const title = 'Privacy Policy & Client Data Protection | Brinotech';
     const description =
       'How Brinotech collects, protects, and handles client project inquiries, technical documents, and confidential communications under strict NDA standards.';
     return {
@@ -1045,7 +1248,7 @@ export function getRouteSeo({
   }
 
   if (path === '/terms-and-conditions') {
-    const title = 'Terms & Conditions | Brinotech';
+    const title = 'Terms, Conditions & 100% IP Ownership | Brinotech';
     const description =
       'Commercial service terms, 100% client intellectual property rights, SLA standards, and engagement guidelines for Brinotech engineering services.';
     return {
@@ -1359,6 +1562,20 @@ export function buildSitemapXml(origin: string, projects: Project[], banners?: B
     { path: '/careers', changefreq: 'monthly', priority: '0.70' },
     { path: '/privacy', changefreq: 'yearly', priority: '0.30' },
     { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.30' },
+    ...SERVICE_LANDING_PAGES.map((s) => ({
+      path: s.path,
+      changefreq: 'weekly',
+      priority: '0.92',
+      image: absUrl(cleanOrigin, s.imageUrl),
+      imageTitle: s.name,
+    })),
+    ...LOCATION_LANDING_PAGES.map((l) => ({
+      path: l.path,
+      changefreq: 'weekly',
+      priority: '0.88',
+      image: absUrl(cleanOrigin, l.imageUrl),
+      imageTitle: l.heroHeadline,
+    })),
   ];
 
   const urls = [
@@ -1420,16 +1637,15 @@ export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: 
             ]
           : [`- **${s.name}** (${cleanOrigin}${s.urlPath}): ${s.aeoAnswer}`]
       ),
-    `- **AI Automation Workflow** (${cleanOrigin}/services#ai-agents): Automate any task across your CRM, email, spreadsheets, ERP, and internal apps—with smart AI routing, multi-step triggers, approvals, and full audit trails.`,
+    `- **AI Automation Workflow** (${cleanOrigin}/services/ai-automation-workflows): Automate any task across your CRM, email, spreadsheets, ERP, and internal apps—with smart AI routing, multi-step triggers, approvals, and full audit trails.`,
+    `- **AI Voice Agents** (${cleanOrigin}/services/ai-voice-agents): Sub-500ms inbound and outbound multilingual AI voice agents over SIP/Twilio with live human warm transfer.`,
     `- **${DEDICATED_TEAMS_CATALOG.name}** (${cleanOrigin}${DEDICATED_TEAMS_CATALOG.urlPath}): ${DEDICATED_TEAMS_CATALOG.description}`,
     '',
-    '## Global Markets & Regional Search Coverage (GEO)',
-    '- **Dhaka, Bangladesh (HQ)**: Leading custom software development company, enterprise ERP/CRM builder, and AI automation studio in Banani, Dhaka serving domestic enterprises and global software exports.',
-    '- **United States & Canada**: Agentic AI workflow agency, LangGraph/CrewAI multi-agent orchestration, B2B SaaS engineering, FinTech ledgers, and HIPAA-ready private AI platforms (EST/PST overlap).',
-    '- **United Kingdom & Europe (DE · CH · NL · IE)**: GDPR-aligned Private VPC LLM & RAG, zero-data-retention AI architecture, legacy monolith modernization, and headless commerce (GMT/CET overlap).',
-    '- **Dubai, UAE & GCC (Saudi Arabia · Qatar)**: GCC-compliant AI software development, data-sovereignty-compliant private RAG, multilingual AI voice & call center automation (English/Arabic), and enterprise ERP integration (GST/AST overlap).',
-    '- **Australia & New Zealand**: Fixed-cost AI automation maintenance, SLA-backed workflow orchestration, native iOS/Android apps, and custom CRM/ERP integration (AEST overlap).',
-    '- **India & APAC (India · Singapore · Malaysia)**: Cross-border enterprise engineering partner supporting Qdrant/Pinecone/Milvus vector search, LLM fine-tuning, high-throughput cloud microservices, and dedicated engineering pods (IST/SGT overlap).',
+    '## Dedicated Service Landing Pages',
+    ...SERVICE_LANDING_PAGES.map((s) => `- [${s.name}](${cleanOrigin}${s.path}): ${s.aeoDirectAnswer}`),
+    '',
+    '## Global Markets & Regional Landing Pages (GEO)',
+    ...LOCATION_LANDING_PAGES.map((l) => `- [${l.regionLabel}](${cleanOrigin}${l.path}): ${l.aeoDirectAnswer}`),
     '- **Industries**: FinTech & Multi-Currency Banking Ledgers, Healthcare & Telehealth Compliance Systems, Headless eCommerce & Retail Automation, Legal & Enterprise Knowledge Management (Private RAG), Logistics & Maritime Booking Platforms.',
     '- **Engagement Models**: Fixed-scope turnkey builds with milestone pricing OR Dedicated Engineering Pods (TypeScript/Python/Mobile/AI/QA) with US/UK/EU/UAE/AU/IN/SG timezone overlap.',
     '',
@@ -1473,3 +1689,136 @@ export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: 
 
   return lines.join('\n');
 }
+
+export function renderSsrBodyFallback({
+  seo,
+  pathname,
+  projects,
+  siteSettings,
+}: {
+  seo: SeoPayload;
+  pathname: string;
+  projects: Project[];
+  siteSettings: SiteSettings;
+}): string {
+  const path = normalizePathname(pathname);
+  if (path.startsWith('/admin')) {
+    return `<div><h1>Brinotech Admin Portal</h1></div>`;
+  }
+
+  const navHtml = [
+    '<a href="/">Home</a>',
+    '<a href="/services">Services</a>',
+    '<a href="/portfolio">Portfolio</a>',
+    '<a href="/about">About Us</a>',
+    '<a href="/careers">Careers</a>',
+    '<a href="/contact">Contact</a>',
+  ].join(' · ');
+
+  const footerServices = SERVICE_LANDING_PAGES.map(
+    (s) => `<li><a href="${escapeHtmlAttr(s.path)}">${escapeHtmlText(s.name)}</a></li>`
+  ).join('');
+  const footerLocations = LOCATION_LANDING_PAGES.map(
+    (l) => `<li><a href="${escapeHtmlAttr(l.path)}">${escapeHtmlText(l.regionLabel)}</a></li>`
+  ).join('');
+
+  let mainHtml = '';
+
+  if (path.startsWith('/services/')) {
+    const srv = getServiceLandingBySlug(path.split('/')[2] || '');
+    if (srv) {
+      mainHtml = [
+        `<p>${escapeHtmlText(srv.kicker)}</p>`,
+        `<h1>${escapeHtmlText(srv.heroHeadline)}</h1>`,
+        `<p data-speakable="true">${escapeHtmlText(srv.aeoDirectAnswer)}</p>`,
+        `<p>Typical investment: ${escapeHtmlText(srv.priceRange)} · Timeline: ${escapeHtmlText(srv.timeline)} · ${escapeHtmlText(srv.complianceSummary)}</p>`,
+        `<h2>Key Deliverables</h2><ul>${srv.deliverables.map((d) => `<li>${escapeHtmlText(d)}</li>`).join('')}</ul>`,
+        `<h2>Enterprise Use Cases</h2><ul>${srv.useCases.map((u) => `<li><strong>${escapeHtmlText(u.title)}</strong>: ${escapeHtmlText(u.outcome)}</li>`).join('')}</ul>`,
+        `<h2>Technology Stack</h2><p>${escapeHtmlText(srv.techStack.join(', '))}</p>`,
+        `<h2>How We Deliver</h2><ol>${DELIVERY_PHASES.map((ph) => `<li><strong>${escapeHtmlText(ph.name)}</strong>: ${escapeHtmlText(ph.text)}</li>`).join('')}</ol>`,
+        `<h2>Frequently Asked Questions</h2>${srv.faqs.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
+      ].join('');
+    }
+  } else if (path.startsWith('/locations/')) {
+    const loc = getLocationLandingBySlug(path.split('/')[2] || '');
+    if (loc) {
+      mainHtml = [
+        `<p>${escapeHtmlText(loc.kicker)}</p>`,
+        `<h1>${escapeHtmlText(loc.heroHeadline)}</h1>`,
+        `<p data-speakable="true">${escapeHtmlText(loc.aeoDirectAnswer)}</p>`,
+        `<p>Timezone overlap: ${escapeHtmlText(loc.timezoneOverlap)} · Cities: ${escapeHtmlText(loc.citiesServed.join(', '))}</p>`,
+        `<h2>Regional Engineering Priorities</h2><ul>${loc.localPriorities.map((u) => `<li><strong>${escapeHtmlText(u.title)}</strong>: ${escapeHtmlText(u.outcome)}</li>`).join('')}</ul>`,
+        `<h2>Core Capabilities</h2><ul>${loc.capabilitiesHighlight.map((c) => `<li>${escapeHtmlText(c)}</li>`).join('')}</ul>`,
+        `<h2>Frequently Asked Questions</h2>${loc.faqs.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
+      ].join('');
+    }
+  } else if (path.startsWith('/projects/')) {
+    const idNum = Number(path.split('/')[2]);
+    const proj = projects.find((p) => p.id === idNum);
+    if (proj) {
+      mainHtml = [
+        `<p>${escapeHtmlText(proj.type || 'Case Study')} · ${escapeHtmlText(proj.client_country || 'Global')}</p>`,
+        `<h1>${escapeHtmlText(proj.name)}</h1>`,
+        `<p data-speakable="true">${escapeHtmlText(proj.summary || seo.description)}</p>`,
+        proj.technologies_used ? `<p>Technologies: ${escapeHtmlText(proj.technologies_used)}</p>` : '',
+        `<p><a href="/portfolio">Back to Portfolio</a> · <a href="/contact">Request Similar Scope</a></p>`,
+      ].join('');
+    }
+  } else if (path === '/services') {
+    mainHtml = [
+      `<h1>Custom Software, Mobile Apps, AI Automation &amp; Private LLM Services</h1>`,
+      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+      `<h2>Core Engineering Services</h2><ul>${SERVICE_LANDING_PAGES.map((s) => `<li><a href="${escapeHtmlAttr(s.path)}"><strong>${escapeHtmlText(s.name)}</strong></a> — ${escapeHtmlText(s.aeoDirectAnswer)}</li>`).join('')}</ul>`,
+      `<h2>5-Phase Delivery Process</h2><ol>${DELIVERY_PHASES.map((ph) => `<li><strong>${escapeHtmlText(ph.name)}</strong>: ${escapeHtmlText(ph.text)}</li>`).join('')}</ol>`,
+      `<h2>Frequently Asked Questions</h2>${SERVICE_FAQS.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
+    ].join('');
+  } else if (path === '/portfolio') {
+    mainHtml = [
+      `<h1>Enterprise Software, Mobile App &amp; AI Portfolio</h1>`,
+      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+      `<h2>Delivered Client Case Studies</h2><ul>${projects.slice(0, 24).map((p) => `<li><a href="/projects/${p.id}"><strong>${escapeHtmlText(p.name)}</strong></a> (${escapeHtmlText(p.type || 'Platform')}, ${escapeHtmlText(p.client_country || 'Global')}) — ${escapeHtmlText(truncateText(p.summary || '', 150))}</li>`).join('')}</ul>`,
+    ].join('');
+  } else if (path === '/about') {
+    mainHtml = [
+      `<h1>About Brinotech — Global Software &amp; AI Partner Since 2016</h1>`,
+      `<p data-speakable="true">Since 2016, Brinotech has delivered 201+ production systems serving 12M+ end users worldwide across Dhaka, USA, UK, Canada, Australia, Dubai/UAE, Europe, and India—with 100% client IP ownership and mutual NDA protection.</p>`,
+      `<h2>Engineering Mission</h2><p>Our multidisciplinary team combines clean architecture, automated QA, and production AI to help founders and enterprises ship reliable software and autonomous workflows.</p>`,
+    ].join('');
+  } else if (path === '/contact') {
+    mainHtml = [
+      `<h1>Contact Brinotech — Free 48h Architecture &amp; Scope Estimate</h1>`,
+      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+      `<p>Email: ${escapeHtmlText(siteSettings.email || 'info@brinotech.net')} · Phone: ${escapeHtmlText(siteSettings.phone || '+880 1787-706302')} · HQ: ${escapeHtmlText(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')}</p>`,
+      `<h2>Scoping FAQs</h2>${CONTACT_FAQS.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
+    ].join('');
+  } else if (path === '/careers') {
+    mainHtml = [
+      `<h1>Engineering Careers at Brinotech</h1>`,
+      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+      `<ul><li>Web Engineering (TypeScript / React / Node.js)</li><li>Mobile Engineering (Flutter / Swift / Kotlin)</li><li>Applied AI, Automation Workflows &amp; Private LLM (Python / FastAPI / RAG)</li><li>UI/UX Product Design</li><li>QA Automation &amp; DevOps</li></ul>`,
+    ].join('');
+  } else if (path === '/privacy') {
+    mainHtml = [
+      `<h1>Privacy Policy &amp; Client Data Protection</h1>`,
+      `<p>${escapeHtmlText(seo.description)}</p>`,
+    ].join('');
+  } else if (path === '/terms-and-conditions') {
+    mainHtml = [
+      `<h1>Terms, Conditions &amp; 100% IP Ownership</h1>`,
+      `<p>${escapeHtmlText(seo.description)}</p>`,
+    ].join('');
+  } else {
+    // Home page SSR semantic overview
+    mainHtml = [
+      `<h1>Brinotech — Enterprise Software, Private AI &amp; Mobile Partner</h1>`,
+      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+      `<h2>Engineering Capabilities</h2><ul>${HOME_CAPABILITY_ORDER.map((anchor) => CORE_SERVICES_CATALOG.find((s) => s.anchor === anchor)).filter((s): s is CoreServiceEntry => Boolean(s)).map((s) => `<li><a href="${escapeHtmlAttr(s.urlPath)}"><strong>${escapeHtmlText(s.name)}</strong></a>: ${escapeHtmlText(s.aeoAnswer)}</li>`).join('')}</ul>`,
+      `<h2>Applied AI Automation Workflow</h2><p>Automate any task across your CRM, email, spreadsheets, ERP, and internal apps—with smart AI routing, human approvals, and full audit trails.</p>`,
+      `<h2>Selected Case Studies</h2><ul>${projects.slice(0, 8).map((p) => `<li><a href="/projects/${p.id}">${escapeHtmlText(p.name)}</a> — ${escapeHtmlText(p.type || 'Custom Platform')}</li>`).join('')}</ul>`,
+      `<h2>Frequently Asked Questions</h2>${SERVICE_FAQS.slice(0, 6).map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
+    ].join('');
+  }
+
+  return `<header><nav>${navHtml}</nav></header><main>${mainHtml}</main><footer><h2>Services</h2><ul>${footerServices}</ul><h2>Global Markets</h2><ul>${footerLocations}</ul><p>${escapeHtmlText(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')} · ${escapeHtmlText(siteSettings.email || 'info@brinotech.net')}</p></footer>`;
+}
+

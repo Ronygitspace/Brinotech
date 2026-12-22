@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ArrowRight,
   BarChart3,
   CheckCircle2,
   CloudUpload,
@@ -15,6 +16,7 @@ import { ActionButton } from '../components/ui/ActionButton';
 import { PageBanner, Reveal, SmartImage } from '../components/ui/MotionPrimitives';
 import { DeliveryProcessAnimated } from '../components/DeliveryProcessAnimated';
 import { GLOBAL_HUBS, SERVICE_FAQS } from '../seo/seoConfig';
+import { LOCATION_LANDING_PAGES } from '../seo/landingPagesData';
 
 const SERVICES_LIST = [
   {
@@ -25,6 +27,7 @@ const SERVICES_LIST = [
     desc: 'Whether you need a specialized internal operations platform or an enterprise automation system, we architect and deliver secure, UX-optimized web and backend applications engineered around your exact workflows.',
     img: '/static/images/service/service-1.jpg',
     features: [] as string[],
+    guideLinks: [{ label: 'Explore Custom Software Guide', path: '/services/custom-software' }],
     reverse: false,
   },
   {
@@ -39,6 +42,7 @@ const SERVICES_LIST = [
       'Bespoke Headless Commerce, Multi-Currency & ERP/SAP Sync',
       'Real-Time WebSockets, Audit Ledgers & Enterprise Security',
     ],
+    guideLinks: [{ label: 'Explore Web Engineering Guide', path: '/services/web-engineering' }],
     reverse: true,
   },
   {
@@ -53,6 +57,10 @@ const SERVICES_LIST = [
       'Autonomous AI Workflow Automation (CRM, ERP, Email & Internal Ops)',
       'Tool-Calling Actions for Booking, Refunds & Lead Qualification',
     ],
+    guideLinks: [
+      { label: 'AI Automation Workflows', path: '/services/ai-automation-workflows' },
+      { label: 'AI Voice Agents', path: '/services/ai-voice-agents' },
+    ],
     reverse: false,
   },
   {
@@ -63,6 +71,7 @@ const SERVICES_LIST = [
     desc: 'From concept to App Store and Play Store launch, we craft native and cross-platform iOS and Android applications—including mobile commerce apps, field-operations suites, and consumer platforms engineered for speed and offline reliability.',
     img: '/static/images/service/service-2.jpg',
     features: [] as string[],
+    guideLinks: [{ label: 'Explore Mobile Apps Guide', path: '/services/mobile-apps' }],
     reverse: true,
   },
   {
@@ -77,6 +86,7 @@ const SERVICES_LIST = [
       'Hybrid Vector + Keyword Search Over PDFs, Policies & SQL Data',
       'Inline Source Citations, RBAC Permissions & Full Audit Logs',
     ],
+    guideLinks: [{ label: 'Explore Private LLM & RAG Guide', path: '/services/private-llm-rag' }],
     reverse: false,
   },
 ];
@@ -94,7 +104,7 @@ const STAFFING_ITEMS = [
 ];
 
 export function ServicesPage() {
-  const { banners, openEstimateModal } = useSite();
+  const { banners, navigate, openEstimateModal } = useSite();
 
   return (
     <div>
@@ -148,7 +158,7 @@ export function ServicesPage() {
                     {srv.desc}
                   </p>
                   {srv.features.length > 0 && (
-                    <ul className="space-y-2.5 mb-0">
+                    <ul className="space-y-2.5 mb-5">
                       {srv.features.map((feat) => (
                         <li key={feat} className="flex items-start gap-2.5 text-sm font-medium text-slate-800">
                           <CheckCircle2 className="w-4 h-4 text-[#fbac3b] shrink-0 mt-0.5" aria-hidden="true" />
@@ -157,6 +167,22 @@ export function ServicesPage() {
                       ))}
                     </ul>
                   )}
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+                    {srv.guideLinks.map((gl) => (
+                      <a
+                        key={gl.path}
+                        href={gl.path}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(gl.path);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-sm font-bold text-[#b45309] hover:text-slate-900 transition-colors"
+                      >
+                        <span>{gl.label}</span>
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </article>
             </Reveal>
@@ -249,7 +275,7 @@ export function ServicesPage() {
               </p>
             </Reveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-5">
               {GLOBAL_HUBS.map((hub, idx) => (
                 <Reveal key={hub.region} delay={idx * 0.04}>
                   <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 h-full">
@@ -257,6 +283,23 @@ export function ServicesPage() {
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-0">{hub.focus}</p>
                   </div>
                 </Reveal>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <span className="font-bold text-slate-900">Dedicated Regional Pages:</span>
+              {LOCATION_LANDING_PAGES.map((loc) => (
+                <a
+                  key={loc.slug}
+                  href={loc.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(loc.path);
+                  }}
+                  className="font-semibold text-[#b45309] hover:text-slate-900 transition-colors"
+                >
+                  {loc.shortLabel}
+                </a>
               ))}
             </div>
           </div>

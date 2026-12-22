@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { Award, CheckCircle2, Play, Smile, ThumbsUp, X } from 'lucide-react';
+import React from 'react';
+import { Award, CheckCircle2, Smile, ThumbsUp } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from '../components/ui/ActionButton';
 import { AnimatedCounter, PageBanner, Reveal, SmartImage } from '../components/ui/MotionPrimitives';
@@ -22,7 +21,6 @@ const TOOLS = [
 
 export function AboutPage() {
   const { banners } = useSite();
-  const [videoOpen, setVideoOpen] = useState(false);
 
   return (
     <div>
@@ -69,7 +67,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      {/* Studio Story + Video Intro */}
+      {/* Studio Story + Engineering Studio Photo */}
       <section className="py-12 sm:py-16 lg:py-24 bg-slate-50 border-y border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -98,24 +96,12 @@ export function AboutPage() {
             </Reveal>
 
             <Reveal delay={0.1} className="lg:col-span-6">
-              <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-lg bg-slate-900 aspect-[16/10]">
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-lg bg-slate-900 aspect-[16/9]">
                 <SmartImage
-                  src="/static/images/about/img-34.png"
-                  alt="Brinotech workspace"
+                  src="/src/assets/images/brinotech_about_studio_1797964659934.jpg"
+                  alt="Brinotech senior software architects and AI engineers collaborating in the Dhaka engineering studio"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-slate-950/30 flex items-center justify-center">
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.94 }}
-                    onClick={() => setVideoOpen(true)}
-                    aria-label="Play company introduction video"
-                    className="w-16 h-16 rounded-full bg-[#fbac3b] text-[#0f172a] shadow-xl flex items-center justify-center cursor-pointer"
-                  >
-                    <Play className="w-6 h-6 fill-current ml-0.5" />
-                  </motion.button>
-                </div>
               </div>
             </Reveal>
           </div>
@@ -149,39 +135,6 @@ export function AboutPage() {
           </div>
         </div>
       </section>
-
-      {/* Video Lightbox Modal */}
-      <AnimatePresence>
-        {videoOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setVideoOpen(false);
-            }}
-          >
-            <div className="relative w-full max-w-4xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10">
-              <button
-                type="button"
-                onClick={() => setVideoOpen(false)}
-                aria-label="Close video"
-                className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full bg-black/70 text-white hover:bg-[#fbac3b] hover:text-[#0f172a] inline-flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <iframe
-                className="w-full h-full"
-                src="https://www.youtube.com/embed/sXoKSD8QJEA?autoplay=1"
-                title="Brinotech Introduction"
-                allow="autoplay; encrypted-media"
-                allowFullScreen
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

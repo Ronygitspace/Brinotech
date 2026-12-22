@@ -126,11 +126,12 @@ export function Footer() {
             <div className="lg:col-span-2">
               <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-3.5">Capabilities</h4>
               <ul className="space-y-1.5">
-                {navLink('Custom Software', '/services')}
-                {navLink('Web Engineering', '/services')}
-                {navLink('Mobile Apps', '/services')}
-                {navLink('AI Voice & Automation', '/services#ai-agents')}
-                {navLink('Private LLM & RAG', '/services#private-rag')}
+                {navLink('Custom Software', '/services/custom-software')}
+                {navLink('Private LLM & RAG', '/services/private-llm-rag')}
+                {navLink('AI Automation Workflow', '/services/ai-automation-workflows')}
+                {navLink('AI Voice Agents', '/services/ai-voice-agents')}
+                {navLink('Mobile Apps', '/services/mobile-apps')}
+                {navLink('Web Engineering', '/services/web-engineering')}
               </ul>
             </div>
 
@@ -192,6 +193,32 @@ export function Footer() {
               <li className="text-xs text-slate-400 pt-1">{safeHours}</li>
             </ul>
           </div>
+        </div>
+
+        {/* Global Markets Internal Links Bar */}
+        <div className="py-4 border-b border-white/10 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-xs">
+          <span className="font-bold uppercase tracking-wider text-slate-400">Global Markets:</span>
+          {[
+            ['Dhaka, BD', '/locations/dhaka-bangladesh'],
+            ['Dubai / UAE', '/locations/dubai-uae'],
+            ['United States', '/locations/usa'],
+            ['United Kingdom', '/locations/uk'],
+            ['Australia', '/locations/australia'],
+            ['Canada', '/locations/canada'],
+            ['India', '/locations/india'],
+          ].map(([label, href]) => (
+            <a
+              key={href}
+              href={href}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(href);
+              }}
+              className="text-slate-300 hover:text-[#fbac3b] transition-colors py-0.5"
+            >
+              {label}
+            </a>
+          ))}
         </div>
 
         {/* Quiet Legal Bar */}

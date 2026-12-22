@@ -16,6 +16,8 @@ import { AboutPage } from './pages/AboutPage';
 import { CareersPage } from './pages/CareersPage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPage, TermsPage } from './pages/LegalPages';
+import { ServiceLandingPage } from './pages/ServiceLandingPage';
+import { LocationLandingPage } from './pages/LocationLandingPage';
 import { getRouteSeo } from './seo/seoConfig';
 import { applyClientSeo } from './seo/applyClientSeo';
 
@@ -139,6 +141,12 @@ function AppRoutes() {
     content = <HomePage />;
   } else if (currentPath === '/services') {
     content = <ServicesPage />;
+  } else if (currentPath.startsWith('/services/')) {
+    const slug = currentPath.split('/')[2] || '';
+    content = <ServiceLandingPage slug={slug} />;
+  } else if (currentPath.startsWith('/locations/')) {
+    const slug = currentPath.split('/')[2] || '';
+    content = <LocationLandingPage slug={slug} />;
   } else if (currentPath === '/portfolio') {
     content = <PortfolioPage />;
   } else if (currentPath.startsWith('/projects/')) {

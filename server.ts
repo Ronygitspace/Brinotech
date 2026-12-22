@@ -15,6 +15,7 @@ import {
   buildSitemapXml,
   getRouteSeo,
   renderSeoHeadHtml,
+  renderSsrBodyFallback,
 } from './src/seo/seoConfig';
 
 dotenv.config();
@@ -2686,9 +2687,16 @@ async function startServer(): Promise<void> {
           template = await viteServer.transformIndexHtml(req.originalUrl, template);
         }
       }
+      const ssrBodyHtml = renderSsrBodyFallback({
+        seo,
+        pathname: req.path,
+        projects: sortedProjects,
+        siteSettings,
+      });
       const html = template
         .replace('<!--__BRINO_SEO_HEAD__-->', seoHeadHtml)
-        .replace('<!--__BRINO_BOOTSTRAP__-->', bootstrapScript);
+        .replace('<!--__BRINO_BOOTSTRAP__-->', bootstrapScript)
+        .replace('<!--__BRINO_SSR_BODY__-->', ssrBodyHtml);
       res.setHeader('X-Brino-App', '1');
       res.setHeader('Link', `<${seo.canonicalUrl}>; rel="canonical"`);
       if (seo.robots.includes('noindex')) {
