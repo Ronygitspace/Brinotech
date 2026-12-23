@@ -122,7 +122,7 @@
     },
     {
       "id": 11,
-      "name": "OmniSearch Private Legal RAG",
+      "name": "Kaldoren Private Legal RAG",
       "client_country": "Germany (Frankfurt)",
       "summary": "Architected an air-gapped Private LLM and Retrieval-Augmented Generation (RAG) knowledge engine for a corporate advisory and legal compliance practice in Frankfurt. Indexes tens of thousands of merger agreements, regulatory filings, and internal memos inside the firm's private VPC—delivering clause-level answers with clickable source citations and zero external model retention.",
       "year": 2025,

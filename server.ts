@@ -1710,15 +1710,129 @@ function clearAdminSessionCookie(req: Request, res: Response): void {
 }
 
 function verifySameOrigin(req: Request): boolean {
+  const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   const origin = req.headers.origin;
-  if (!origin) return true;
-  try {
-    const originHost = new URL(origin).host;
-    const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-    return Boolean(expectedHost && originHost === expectedHost);
-  } catch {
-    return false;
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host;
+      return Boolean(expectedHost && originHost === expectedHost);
+    } catch {
+      return false;
+    }
   }
+  const referer = req.headers.referer;
+  if (referer) {
+    try {
+      const refererHost = new URL(referer).host;
+      return Boolean(expectedHost && refererHost === expectedHost);
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+const authRateMap = new Map<string, { count: number; resetAt: number }>();
+const contactRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkSlidingLimit(
+  store: Map<string, { count: number; resetAt: number }>,
+  key: string,
+  maxHits: number,
+  windowMs: number
+): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  if (store.size > 2000) {
+    for (const [k, v] of store.entries()) {
+      if (v.resetAt <= now) store.delete(k);
+    }
+  }
+  const existing = store.get(key);
+  if (existing && existing.resetAt > now) {
+    if (existing.count >= maxHits) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)) };
+    }
+    existing.count += 1;
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  store.set(key, { count: 1, resetAt: now + windowMs });
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function isValidImageBuffer(buf: Buffer, mime: string): boolean {
+  if (!buf || buf.length < 12) return false;
+  if (mime === 'image/jpeg' || mime === 'image/jpg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === 'image/png') {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    );
+  }
+  if (mime === 'image/gif') {
+    const hdr = buf.subarray(0, 6).toString('ascii');
+    return hdr === 'GIF87a' || hdr === 'GIF89a';
+  }
+  if (mime === 'image/webp') {
+    return buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  return false;
+}
+
+const BLOCKED_PATH_PREFIXES = [
+  '/data',
+  '/scripts',
+  '/views',
+  '/.opt-cache',
+  '/server.ts',
+  '/server.js',
+  '/package.json',
+  '/package-lock.json',
+  '/bun.lock',
+  '/bun.lockb',
+  '/tsconfig.json',
+  '/vite.config.ts',
+  '/metadata.json',
+];
+
+function isBlockedSensitivePath(rawPath: string): boolean {
+  let decoded = rawPath;
+  try {
+    decoded = decodeURIComponent(rawPath);
+    // Catch double-encoded traversal/dotfile attempts
+    if (decoded.includes('%')) {
+      decoded = decodeURIComponent(decoded);
+    }
+  } catch {
+    return true;
+  }
+  if (decoded.includes('\0') || decoded.includes('\\')) return true;
+  if (/(^|\/)\.\.(\/|$)/.test(decoded)) return true;
+  const normalized = path.posix.normalize(decoded.startsWith('/') ? decoded : `/${decoded}`);
+  const lower = normalized.toLowerCase();
+  if (lower.startsWith('/.well-known/')) return false;
+  // Block raw /node_modules access always in prod; in dev allow only Vite's prebundled deps and client env module
+  if (lower === '/node_modules' || lower.startsWith('/node_modules/')) {
+    if (
+      !IS_PROD &&
+      (lower.startsWith('/node_modules/.vite/') || lower === '/node_modules/vite/dist/client/env.mjs')
+    ) {
+      return false;
+    }
+    return true;
+  }
+  if (/(^|\/)\.(env|git|hg|svn|htaccess|htpasswd|ds_store)/i.test(lower)) return true;
+  for (const prefix of BLOCKED_PATH_PREFIXES) {
+    if (lower === prefix || lower.startsWith(`${prefix}/`)) return true;
+  }
+  return false;
 }
 
 function requireAdminApi(req: Request, res: Response, next: NextFunction): void {
@@ -1778,7 +1892,10 @@ async function persistUploadedImage(
   customPrefix?: string
 ): Promise<string> {
   const mime = String(file.mimetype || '').toLowerCase();
-  const safeExt = ALLOWED_IMAGE_MIME_TO_EXT[mime] || '.jpg';
+  if (!ALLOWED_IMAGE_MIME_TO_EXT[mime] || !isValidImageBuffer(file.buffer, mime)) {
+    throw new Error('Invalid image file content. Upload a genuine JPG, PNG, WebP, or GIF image.');
+  }
+  const safeExt = ALLOWED_IMAGE_MIME_TO_EXT[mime];
   const baseSource = customPrefix || path.basename(file.originalname || 'asset', path.extname(file.originalname || ''));
   const cleanBase =
     baseSource
@@ -1843,11 +1960,53 @@ const ASSET_ROUTE_ROOTS: Array<[string, string]> = [
 
 async function startServer(): Promise<void> {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.set('etag', 'strong');
 
-  app.use(express.urlencoded({ extended: true }));
-  app.use(express.json());
+  // Hard security gate: block private data, server source, config files, and dotfiles before static/Vite handlers
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (isBlockedSensitivePath(req.path) || isBlockedSensitivePath(req.originalUrl.split('?')[0] || '/')) {
+      res.status(404).end();
+      return;
+    }
+    next();
+  });
+
+  // Security headers (iframe-compatible: no X-Frame-Options)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    const isHttps = req.secure || String(req.headers['x-forwarded-proto'] || '').includes('https');
+    if (isHttps) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    if (req.path.startsWith('/api/')) {
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    }
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob: https:",
+        "connect-src 'self' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com",
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; ')
+    );
+    next();
+  });
+
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+  app.use(express.json({ limit: '100kb' }));
 
   // Zero-latency WebP negotiation & RAM-cached compressed static assets
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -2166,6 +2325,13 @@ async function startServer(): Promise<void> {
 
   app.post('/api/contact', async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const limitCheck = checkSlidingLimit(contactRateMap, getVisitorHash(req), 6, 10 * 60_000);
+      if (!limitCheck.allowed) {
+        res.setHeader('Retry-After', String(limitCheck.retryAfterSec));
+        res.status(429).json({ error: 'Too many submissions. Please wait a few minutes and try again.' });
+        return;
+      }
+
       const topic = String(req.body?.topic ?? '').trim().slice(0, 120);
       const subject = String(req.body?.subject ?? '').trim().slice(0, 220);
       const name = String(req.body?.name ?? '').trim().slice(0, 140);
@@ -2198,7 +2364,7 @@ async function startServer(): Promise<void> {
       void sendLeadNotificationEmail(inquiry, formType, countryInfo.name);
       void sendLeadWhatsAppNotification(inquiry, formType, countryInfo.name);
 
-      res.status(201).json({ success: true, message: 'Your message was sent successfully.', inquiry });
+      res.status(201).json({ success: true, message: 'Your message was sent successfully.' });
     } catch (err) {
       next(err);
     }
@@ -2223,14 +2389,20 @@ async function startServer(): Promise<void> {
         res.status(403).json({ error: 'Forbidden' });
         return;
       }
+      const limitCheck = checkSlidingLimit(authRateMap, `setup:${getVisitorHash(req)}`, 8, 15 * 60_000);
+      if (!limitCheck.allowed) {
+        res.setHeader('Retry-After', String(limitCheck.retryAfterSec));
+        res.status(429).json({ error: 'Too many setup attempts. Please wait and try again.' });
+        return;
+      }
       if ((await getAdminAuthMode()) !== 'unclaimed') {
         res.status(409).json({ error: 'Admin passcode is already configured.' });
         return;
       }
       const password = String(req.body?.password ?? '');
       const confirm = String(req.body?.confirmPassword ?? '');
-      if (password.length < 6) {
-        res.status(400).json({ error: 'Please choose a passcode of at least 6 characters.' });
+      if (password.length < 8) {
+        res.status(400).json({ error: 'Please choose a passcode of at least 8 characters.' });
         return;
       }
       if (password !== confirm) {
@@ -2249,6 +2421,12 @@ async function startServer(): Promise<void> {
     try {
       if (!verifySameOrigin(req)) {
         res.status(403).json({ error: 'Forbidden' });
+        return;
+      }
+      const limitCheck = checkSlidingLimit(authRateMap, `login:${getVisitorHash(req)}`, 8, 15 * 60_000);
+      if (!limitCheck.allowed) {
+        res.setHeader('Retry-After', String(limitCheck.retryAfterSec));
+        res.status(429).json({ error: 'Too many sign-in attempts. Please wait 15 minutes and try again.' });
         return;
       }
       const password = String(req.body?.password ?? '');
@@ -2270,6 +2448,7 @@ async function startServer(): Promise<void> {
         res.status(401).json({ error: 'Incorrect admin passcode.' });
         return;
       }
+      authRateMap.delete(`login:${getVisitorHash(req)}`);
       setAdminSessionCookie(req, res);
       res.json({ success: true, isAuthenticated: true, authMode: mode });
     } catch (err) {
@@ -2286,15 +2465,19 @@ async function startServer(): Promise<void> {
   app.put('/api/settings', requireAdminApi, async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { siteSettings: current } = await getSiteConfig();
-      const phone = String(req.body?.phone ?? current.phone).trim();
-      const email = String(req.body?.email ?? current.email).trim();
-      const address = String(req.body?.address ?? current.address).trim();
-      const hours = String(req.body?.hours ?? current.hours).trim();
-      const facebookUrl = String(req.body?.facebookUrl ?? current.facebookUrl).trim();
-      const linkedinUrl = String(req.body?.linkedinUrl ?? current.linkedinUrl).trim();
+      const phone = String(req.body?.phone ?? current.phone).trim().slice(0, 60);
+      const email = String(req.body?.email ?? current.email).trim().slice(0, 180);
+      const address = String(req.body?.address ?? current.address).trim().slice(0, 260);
+      const hours = String(req.body?.hours ?? current.hours).trim().slice(0, 160);
+      const facebookUrl = String(req.body?.facebookUrl ?? current.facebookUrl).trim().slice(0, 300);
+      const linkedinUrl = String(req.body?.linkedinUrl ?? current.linkedinUrl).trim().slice(0, 300);
 
       if (!phone || !email || !address) {
         res.status(400).json({ error: 'Phone number, email, and office address are required.' });
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ error: 'Please provide a valid email address.' });
         return;
       }
       const updated = await saveSiteSettings({
@@ -2621,14 +2804,20 @@ async function startServer(): Promise<void> {
     }
   });
 
-  // Multer & API Error Handler
+  // Multer & API Error Handler (never expose internal stack traces or DB errors)
   app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith('/api/')) {
       const isUploadOrValidationErr =
         err instanceof multer.MulterError ||
         /only .* allowed/i.test(err.message || '') ||
-        /invalid/i.test(err.message || '');
-      res.status(isUploadOrValidationErr ? 400 : 500).json({ error: err.message || 'Server error' });
+        /invalid/i.test(err.message || '') ||
+        /entity too large/i.test(err.message || '');
+      if (!isUploadOrValidationErr) {
+        console.error('[API Error]', req.method, req.path, err.message);
+      }
+      res.status(isUploadOrValidationErr ? 400 : 500).json({
+        error: isUploadOrValidationErr ? err.message || 'Invalid request' : 'Internal server error',
+      });
       return;
     }
     next(err);
@@ -2645,6 +2834,9 @@ async function startServer(): Promise<void> {
       root: ROOT_DIR,
       server: {
         middlewareMode: true,
+        fs: {
+          deny: ['.env', '.env.*', '**/data/**', '**/server.ts', '**/server.js', '**/scripts/**', '**/bun.lock'],
+        },
         ...(hmrDisabled ? { hmr: false, ws: false } : { ws: { server: httpServer } }),
       },
       appType: 'custom',
@@ -2789,7 +2981,19 @@ async function startServer(): Promise<void> {
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Brinotech React + Express server listening on http://0.0.0.0:${PORT}`);
     void ensureSupabaseSeeded()
-      .then(() => Promise.allSettled([listProjects(), getSiteConfig()]))
+      .then(async () => {
+        if (supabase) {
+          const { data: renamed } = await supabase
+            .from('projects')
+            .update({ name: 'Kaldoren Private Legal RAG' })
+            .eq('name', 'OmniSearch Private Legal RAG')
+            .select('id');
+          if (renamed && renamed.length > 0) {
+            invalidateProjectsCache();
+          }
+        }
+        await Promise.allSettled([fetchProjectsFromSupabase(), fetchSiteConfigFromSupabase()]);
+      })
       .catch((err) => {
         console.warn('[Startup Warm] Non-fatal Supabase warm warning:', err);
       });
