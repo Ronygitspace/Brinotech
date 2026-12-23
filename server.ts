@@ -9,14 +9,14 @@ import nodemailer from 'nodemailer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import zlib from 'zlib';
+import { getRouteSeo } from './src/seo/seoConfig';
 import {
   buildLlmsTxt,
   buildRobotsTxt,
   buildSitemapXml,
-  getRouteSeo,
   renderSeoHeadHtml,
   renderSsrBodyFallback,
-} from './src/seo/seoConfig';
+} from './src/seo/seoServer';
 
 dotenv.config();
 

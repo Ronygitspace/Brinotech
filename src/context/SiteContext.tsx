@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import type { BannersMap, BootstrapData, Project, SiteSettings } from '../types';
 import { normalizePathname } from '../types';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { SERVICE_LANDING_PAGES } from '../seo/landingPagesData';
 
 declare global {
   interface Window {
@@ -314,7 +313,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     [setWhatsappDraft]
   );
 
-  // Lightly pre-warm primary page banners & top featured visuals when idle on fast connections
+  // Gently warm only primary top-nav banners after full page load so LCP and first-load assets never compete
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
@@ -322,15 +321,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
 
     const idleUrls = new Set<string>(
-      [
-        banners.services,
-        banners.portfolio,
-        banners.about,
-        banners.contact,
-        banners.careers,
-        ...SERVICE_LANDING_PAGES.map((s) => s.imageUrl),
-        ...projects.slice(0, 3).map((p) => p.project_thumbnail || ''),
-      ].filter(Boolean)
+      [banners.services, banners.portfolio, banners.about, banners.contact, banners.careers].filter(Boolean)
     );
 
     const preloadIdle = () => {
@@ -347,19 +338,29 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
-    if (win.requestIdleCallback) {
-      idleHandle = win.requestIdleCallback(preloadIdle, { timeout: 1500 });
+
+    const schedule = () => {
+      if (win.requestIdleCallback) {
+        idleHandle = win.requestIdleCallback(preloadIdle, { timeout: 3500 });
+      } else {
+        idleTimer = window.setTimeout(preloadIdle, 2500);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      schedule();
     } else {
-      idleTimer = window.setTimeout(preloadIdle, 900);
+      window.addEventListener('load', schedule, { once: true });
     }
 
     return () => {
+      window.removeEventListener('load', schedule);
       if (idleTimer !== undefined) window.clearTimeout(idleTimer);
       if (idleHandle !== undefined && win.cancelIdleCallback) {
         win.cancelIdleCallback(idleHandle);
       }
     };
-  }, [banners.services, banners.portfolio, banners.about, banners.contact, banners.careers, projects]);
+  }, [banners.services, banners.portfolio, banners.about, banners.contact, banners.careers]);
 
   useEffect(() => {
     const onPopState = () => {
