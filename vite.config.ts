@@ -69,8 +69,8 @@ export default defineConfig(() => {
               urlPattern: ({request}) => request.mode === 'navigate',
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'brino-pages-cache-v2',
-                networkTimeoutSeconds: 3,
+                cacheName: 'brino-pages-cache-v3',
+                networkTimeoutSeconds: 1.5,
                 expiration: {
                   maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 24 * 14,
@@ -85,10 +85,9 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /^\/api\/(bootstrap|projects|banners|settings)/i,
-              handler: 'NetworkFirst',
+              handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'brino-api-cache-v2',
-                networkTimeoutSeconds: 3,
+                cacheName: 'brino-api-cache-v3',
                 expiration: {
                   maxEntries: 40,
                   maxAgeSeconds: 60 * 60 * 24 * 7,

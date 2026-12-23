@@ -86,12 +86,16 @@ export function SmartImage({
   className = '',
   fallbackTitle,
   loading = 'eager',
+  fetchPriority = 'auto',
+  decoding = 'async',
 }: {
   src: string;
   alt: string;
   className?: string;
   fallbackTitle?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
+  decoding?: 'sync' | 'async' | 'auto';
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -114,7 +118,8 @@ export function SmartImage({
       src={src}
       alt={alt}
       loading={loading}
-      decoding="async"
+      decoding={decoding}
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
@@ -144,12 +149,14 @@ export function PageBanner({ kicker, title, subtitle, breadcrumbLabel, bannerUrl
       ref={containerRef}
       className="relative overflow-hidden bg-[#0b1120] pt-24 pb-10 sm:pt-28 sm:pb-12 lg:pt-32 lg:pb-16 text-center text-white"
     >
-      <motion.div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url('${bannerUrl}')`,
-          y: bgY,
-        }}
+      <motion.img
+        src={bannerUrl}
+        alt=""
+        loading="eager"
+        decoding="sync"
+        fetchPriority="high"
+        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+        style={{ y: bgY }}
         aria-hidden="true"
       />
       <div

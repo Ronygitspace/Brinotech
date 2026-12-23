@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import type { BannersMap, BootstrapData, Project, SiteSettings } from '../types';
 import { normalizePathname } from '../types';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { SERVICE_LANDING_PAGES } from '../seo/landingPagesData';
 
 declare global {
   interface Window {
@@ -313,7 +314,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     [setWhatsappDraft]
   );
 
-  // Lightly pre-warm secondary page banners only when idle on fast connections
+  // Lightly pre-warm primary page banners & top featured visuals when idle on fast connections
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
@@ -321,7 +322,15 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     }
 
     const idleUrls = new Set<string>(
-      [banners.services, banners.portfolio, banners.about].filter(Boolean)
+      [
+        banners.services,
+        banners.portfolio,
+        banners.about,
+        banners.contact,
+        banners.careers,
+        ...SERVICE_LANDING_PAGES.map((s) => s.imageUrl),
+        ...projects.slice(0, 3).map((p) => p.project_thumbnail || ''),
+      ].filter(Boolean)
     );
 
     const preloadIdle = () => {
@@ -339,9 +348,9 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       cancelIdleCallback?: (id: number) => void;
     };
     if (win.requestIdleCallback) {
-      idleHandle = win.requestIdleCallback(preloadIdle, { timeout: 3000 });
+      idleHandle = win.requestIdleCallback(preloadIdle, { timeout: 1500 });
     } else {
-      idleTimer = window.setTimeout(preloadIdle, 2500);
+      idleTimer = window.setTimeout(preloadIdle, 900);
     }
 
     return () => {
@@ -350,7 +359,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         win.cancelIdleCallback(idleHandle);
       }
     };
-  }, [banners.services, banners.portfolio, banners.about]);
+  }, [banners.services, banners.portfolio, banners.about, banners.contact, banners.careers, projects]);
 
   useEffect(() => {
     const onPopState = () => {

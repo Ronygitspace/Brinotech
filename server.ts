@@ -184,9 +184,11 @@ let dbCache: DatabaseSchema | null = null;
 const staticAssetCache = new Map<string, { raw: Buffer; gz: Buffer; br: Buffer; contentType: string; etag: string }>();
 const webpMemoryCache = new Map<string, { buf: Buffer; etag: string }>();
 
-const DATA_CACHE_TTL_MS = 30_000;
+const DATA_CACHE_TTL_MS = 5 * 60_000;
 let siteConfigCache: { value: { siteSettings: SiteSettings; banners: Record<BannerPageKey, string> }; expiresAt: number } | null = null;
+let siteConfigRefreshPromise: Promise<{ siteSettings: SiteSettings; banners: Record<BannerPageKey, string> }> | null = null;
 let projectsCache: { value: Project[]; expiresAt: number } | null = null;
+let projectsRefreshPromise: Promise<Project[]> | null = null;
 let prodTemplateCache: string | null = null;
 
 function invalidateSiteConfigCache(): void {
@@ -1088,56 +1090,87 @@ async function ensureSupabaseSeeded(): Promise<void> {
   await activeSeedPromise;
 }
 
+async function fetchSiteConfigFromSupabase(): Promise<{ siteSettings: SiteSettings; banners: Record<BannerPageKey, string> }> {
+  if (!supabase) {
+    const db = readLocalDb();
+    return { siteSettings: db.siteSettings, banners: db.banners };
+  }
+  if (siteConfigRefreshPromise) return siteConfigRefreshPromise;
+
+  siteConfigRefreshPromise = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('phone, email, address, hours, facebook_url, linkedin_url, banners')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (error) {
+        if (siteConfigCache?.value) {
+          console.warn('[Supabase Fallback] Returning cached site settings:', error.message);
+          siteConfigCache.expiresAt = Date.now() + 15_000;
+          return siteConfigCache.value;
+        }
+        console.warn('[Supabase Fallback] Falling back to local site settings:', error.message);
+        const db = readLocalDb();
+        const fallback = { siteSettings: db.siteSettings, banners: db.banners };
+        siteConfigCache = { value: fallback, expiresAt: Date.now() + 15_000 };
+        return fallback;
+      }
+
+      const rawBanners =
+        data?.banners && typeof data.banners === 'object' ? (data.banners as Partial<Record<BannerPageKey, string>>) : {};
+      const banners: Record<BannerPageKey, string> = { ...DEFAULT_BANNERS };
+      for (const key of VALID_BANNER_KEYS) {
+        const candidate = rawBanners[key];
+        if (typeof candidate === 'string' && candidate.trim()) {
+          banners[key] = candidate.trim();
+        }
+      }
+
+      const siteSettings: SiteSettings = {
+        phone: data?.phone ? String(data.phone) : DEFAULT_SITE_SETTINGS.phone,
+        email: data?.email ? String(data.email) : DEFAULT_SITE_SETTINGS.email,
+        address: data?.address ? String(data.address) : DEFAULT_SITE_SETTINGS.address,
+        hours: data?.hours ? String(data.hours) : DEFAULT_SITE_SETTINGS.hours,
+        facebookUrl: data?.facebook_url ? String(data.facebook_url) : DEFAULT_SITE_SETTINGS.facebookUrl,
+        linkedinUrl: data?.linkedin_url ? String(data.linkedin_url) : DEFAULT_SITE_SETTINGS.linkedinUrl,
+      };
+
+      const result = { siteSettings, banners };
+      siteConfigCache = { value: result, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
+      return result;
+    } finally {
+      siteConfigRefreshPromise = null;
+    }
+  })();
+
+  return siteConfigRefreshPromise;
+}
+
 async function getSiteConfig(): Promise<{ siteSettings: SiteSettings; banners: Record<BannerPageKey, string> }> {
   if (!supabase) {
     const db = readLocalDb();
     return { siteSettings: db.siteSettings, banners: db.banners };
   }
 
-  if (siteConfigCache && siteConfigCache.expiresAt > Date.now()) {
+  if (siteConfigCache) {
+    if (siteConfigCache.expiresAt <= Date.now()) {
+      void fetchSiteConfigFromSupabase().catch(() => {});
+    }
     return siteConfigCache.value;
   }
 
-  const { data, error } = await supabase
-    .from('site_settings')
-    .select('phone, email, address, hours, facebook_url, linkedin_url, banners')
-    .eq('id', 1)
-    .maybeSingle();
-
-  if (error) {
-    if (siteConfigCache?.value) {
-      console.warn('[Supabase Fallback] Returning cached site settings:', error.message);
-      return siteConfigCache.value;
-    }
-    console.warn('[Supabase Fallback] Falling back to local site settings:', error.message);
-    const db = readLocalDb();
-    const fallback = { siteSettings: db.siteSettings, banners: db.banners };
-    siteConfigCache = { value: fallback, expiresAt: Date.now() + 10_000 };
-    return fallback;
+  // Seed instantly from localDb on cold boot if available, and refresh from Supabase in background
+  const db = readLocalDb();
+  if (db.siteSettings && db.banners) {
+    const initial = { siteSettings: db.siteSettings, banners: db.banners };
+    siteConfigCache = { value: initial, expiresAt: 0 };
+    void fetchSiteConfigFromSupabase().catch(() => {});
+    return initial;
   }
 
-  const rawBanners =
-    data?.banners && typeof data.banners === 'object' ? (data.banners as Partial<Record<BannerPageKey, string>>) : {};
-  const banners: Record<BannerPageKey, string> = { ...DEFAULT_BANNERS };
-  for (const key of VALID_BANNER_KEYS) {
-    const candidate = rawBanners[key];
-    if (typeof candidate === 'string' && candidate.trim()) {
-      banners[key] = candidate.trim();
-    }
-  }
-
-  const siteSettings: SiteSettings = {
-    phone: data?.phone ? String(data.phone) : DEFAULT_SITE_SETTINGS.phone,
-    email: data?.email ? String(data.email) : DEFAULT_SITE_SETTINGS.email,
-    address: data?.address ? String(data.address) : DEFAULT_SITE_SETTINGS.address,
-    hours: data?.hours ? String(data.hours) : DEFAULT_SITE_SETTINGS.hours,
-    facebookUrl: data?.facebook_url ? String(data.facebook_url) : DEFAULT_SITE_SETTINGS.facebookUrl,
-    linkedinUrl: data?.linkedin_url ? String(data.linkedin_url) : DEFAULT_SITE_SETTINGS.linkedinUrl,
-  };
-
-  const result = { siteSettings, banners };
-  siteConfigCache = { value: result, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
-  return result;
+  return fetchSiteConfigFromSupabase();
 }
 
 async function saveSiteSettings(nextSettings: SiteSettings): Promise<SiteSettings> {
@@ -1202,45 +1235,74 @@ async function saveBanners(nextBanners: Record<BannerPageKey, string>): Promise<
   return nextBanners;
 }
 
+async function fetchProjectsFromSupabase(): Promise<Project[]> {
+  if (!supabase) {
+    return sortProjectsDesc(readLocalDb().projects);
+  }
+  if (projectsRefreshPromise) return projectsRefreshPromise;
+
+  projectsRefreshPromise = (async () => {
+    try {
+      let { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false });
+
+      if (!error && (!data || data.length === 0) && !seedVerified && readLocalDb().projects.length > 0) {
+        await ensureSupabaseSeeded();
+        const retry = await supabase
+          .from('projects')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false });
+        data = retry.data;
+        error = retry.error;
+      }
+
+      if (error) {
+        if (projectsCache?.value) {
+          console.warn('[Supabase Fallback] Returning cached projects:', error.message);
+          projectsCache.expiresAt = Date.now() + 15_000;
+          return projectsCache.value;
+        }
+        console.warn('[Supabase Fallback] Falling back to local projects:', error.message);
+        const fallback = sortProjectsDesc(readLocalDb().projects);
+        projectsCache = { value: fallback, expiresAt: Date.now() + 15_000 };
+        return fallback;
+      }
+      const normalized = (data || []).map((row) => normalizeProjectRow(row as Record<string, unknown>));
+      projectsCache = { value: normalized, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
+      return normalized;
+    } finally {
+      projectsRefreshPromise = null;
+    }
+  })();
+
+  return projectsRefreshPromise;
+}
+
 async function listProjects(): Promise<Project[]> {
   if (!supabase) {
     return sortProjectsDesc(readLocalDb().projects);
   }
 
-  if (projectsCache && projectsCache.expiresAt > Date.now()) {
+  if (projectsCache) {
+    if (projectsCache.expiresAt <= Date.now()) {
+      void fetchProjectsFromSupabase().catch(() => {});
+    }
     return projectsCache.value;
   }
 
-  let { data, error } = await supabase
-    .from('projects')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false });
-
-  if (!error && (!data || data.length === 0) && !seedVerified && readLocalDb().projects.length > 0) {
-    await ensureSupabaseSeeded();
-    const retry = await supabase
-      .from('projects')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false });
-    data = retry.data;
-    error = retry.error;
+  // Seed instantly from localDb on cold boot if available, and refresh from Supabase in background
+  const localProjects = sortProjectsDesc(readLocalDb().projects);
+  if (localProjects.length > 0) {
+    projectsCache = { value: localProjects, expiresAt: 0 };
+    void fetchProjectsFromSupabase().catch(() => {});
+    return localProjects;
   }
 
-  if (error) {
-    if (projectsCache?.value) {
-      console.warn('[Supabase Fallback] Returning cached projects:', error.message);
-      return projectsCache.value;
-    }
-    console.warn('[Supabase Fallback] Falling back to local projects:', error.message);
-    const fallback = sortProjectsDesc(readLocalDb().projects);
-    projectsCache = { value: fallback, expiresAt: Date.now() + 10_000 };
-    return fallback;
-  }
-  const normalized = (data || []).map((row) => normalizeProjectRow(row as Record<string, unknown>));
-  projectsCache = { value: normalized, expiresAt: Date.now() + DATA_CACHE_TTL_MS };
-  return normalized;
+  return fetchProjectsFromSupabase();
 }
 
 async function getProjectById(pk: number): Promise<Project | null> {
@@ -1856,9 +1918,9 @@ async function startServer(): Promise<void> {
         return;
       }
       const raw = fs.readFileSync(diskFile);
-      const gz = zlib.gzipSync(raw, { level: 9 });
+      const gz = zlib.gzipSync(raw, { level: 6 });
       const br = zlib.brotliCompressSync(raw, {
-        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 },
       });
       entry = {
         raw,
@@ -2618,6 +2680,8 @@ async function startServer(): Promise<void> {
           const base = path.basename(filePath);
           if (base === 'sw.js' || base === 'registerSW.js' || base === 'manifest.webmanifest') {
             res.setHeader('Cache-Control', 'no-cache');
+          } else if (/-[A-Za-z0-9_-]{6,}\.(js|css|woff2?)$/i.test(base)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           }
           if (base === 'sw.js') {
             res.setHeader('Service-Worker-Allowed', '/');
@@ -2663,8 +2727,12 @@ async function startServer(): Promise<void> {
       const supabasePreconnect = SUPABASE_URL
         ? `\n    <link rel="preconnect" href="${SUPABASE_URL.replace(/"/g, '&quot;')}" crossorigin />`
         : '';
-      const heroPreload = seo.ogImage
-        ? `\n    <link rel="preload" as="image" href="${seo.ogImage.replace(/"/g, '&quot;')}" fetchpriority="high" />`
+      let heroPreloadHref = seo.ogImage || '';
+      if (heroPreloadHref && heroPreloadHref.startsWith(origin)) {
+        heroPreloadHref = heroPreloadHref.slice(origin.length) || '/';
+      }
+      const heroPreload = heroPreloadHref
+        ? `\n    <link rel="preload" as="image" href="${heroPreloadHref.replace(/"/g, '&quot;')}" fetchpriority="high" />`
         : '';
       const seoHeadHtml = `${renderSeoHeadHtml(seo)}${supabasePreconnect}${heroPreload}`;
 

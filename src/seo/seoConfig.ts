@@ -2079,6 +2079,22 @@ export function renderSsrBodyFallback({
     ].join('');
   }
 
-  return `<div class="brino-ssr"><header class="brino-ssr-header"><div class="brino-ssr-header-inner"><a href="/" aria-label="Brinotech Home"><img src="/static/images/logo.png" alt="Brinotech" class="brino-ssr-logo" /></a><nav class="brino-ssr-nav" aria-label="Primary navigation">${navHtml}</nav></div></header><main><section class="brino-ssr-hero"><div class="brino-ssr-hero-inner"><p class="brino-ssr-kicker">${escapeHtmlText(heroKicker)}</p><h1>${escapeHtmlText(heroTitle)}</h1><p class="brino-ssr-lead" data-speakable="true">${escapeHtmlText(heroLead)}</p><div class="brino-ssr-bar" aria-hidden="true"></div></div></section>${detailsHtml ? `<div class="brino-ssr-body">${detailsHtml}</div>` : ''}</main><footer class="brino-ssr-footer"><div class="brino-ssr-footer-inner"><h2>Services</h2><ul>${footerServices}</ul><h2>Global Markets</h2><ul>${footerLocations}</ul><p>${escapeHtmlText(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')} · ${escapeHtmlText(siteSettings.email || 'info@brinotech.net')}</p></div></footer></div>`;
+  let heroImgSrc = seo.ogImage || '';
+  if (heroImgSrc) {
+    try {
+      const parsedHero = new URL(heroImgSrc);
+      const parsedCanon = new URL(seo.canonicalUrl);
+      if (parsedHero.origin === parsedCanon.origin) {
+        heroImgSrc = parsedHero.pathname;
+      }
+    } catch {
+      // keep heroImgSrc as-is
+    }
+  }
+  const heroImgHtml = heroImgSrc
+    ? `<img src="${escapeHtmlAttr(heroImgSrc)}" alt="" class="brino-ssr-hero-img" fetchpriority="high" decoding="sync" aria-hidden="true" /><div class="brino-ssr-hero-scrim" aria-hidden="true"></div>`
+    : `<div class="brino-ssr-hero-scrim" aria-hidden="true"></div>`;
+
+  return `<div class="brino-ssr"><header class="brino-ssr-header"><div class="brino-ssr-header-inner"><a href="/" aria-label="Brinotech Home"><img src="/static/images/logo.png" alt="Brinotech" class="brino-ssr-logo" /></a><nav class="brino-ssr-nav" aria-label="Primary navigation">${navHtml}</nav></div></header><main><section class="brino-ssr-hero">${heroImgHtml}<div class="brino-ssr-hero-inner"><p class="brino-ssr-kicker">${escapeHtmlText(heroKicker)}</p><h1>${escapeHtmlText(heroTitle)}</h1><p class="brino-ssr-lead" data-speakable="true">${escapeHtmlText(heroLead)}</p><div class="brino-ssr-bar" aria-hidden="true"></div></div></section>${detailsHtml ? `<div class="brino-ssr-body">${detailsHtml}</div>` : ''}</main><footer class="brino-ssr-footer"><div class="brino-ssr-footer-inner"><h2>Services</h2><ul>${footerServices}</ul><h2>Global Markets</h2><ul>${footerLocations}</ul><p>${escapeHtmlText(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')} · ${escapeHtmlText(siteSettings.email || 'info@brinotech.net')}</p></div></footer></div>`;
 }
 

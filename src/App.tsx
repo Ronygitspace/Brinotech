@@ -8,33 +8,20 @@ import { FloatingEstimateControls } from './components/FloatingEstimateControls'
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ScrollProgressBar } from './components/ui/MotionPrimitives';
 import { HomePage } from './pages/HomePage';
+import { ServicesPage } from './pages/ServicesPage';
+import { PortfolioPage } from './pages/PortfolioPage';
+import { ProjectDetailPage } from './pages/ProjectDetailPage';
+import { AboutPage } from './pages/AboutPage';
+import { CareersPage } from './pages/CareersPage';
+import { ContactPage } from './pages/ContactPage';
+import { PrivacyPage, TermsPage } from './pages/LegalPages';
+import { ServiceLandingPage } from './pages/ServiceLandingPage';
+import { LocationLandingPage } from './pages/LocationLandingPage';
 import { getRouteSeo } from './seo/seoConfig';
 import { applyClientSeo } from './seo/applyClientSeo';
-import {
-  loadAboutPage,
-  loadAdminPage,
-  loadCareersPage,
-  loadContactPage,
-  loadLocationLandingPage,
-  loadPortfolioPage,
-  loadPrivacyPage,
-  loadProjectDetailPage,
-  loadServiceLandingPage,
-  loadServicesPage,
-  loadTermsPage,
-} from './utils/routePrefetch';
+import { loadAdminPage } from './utils/routePrefetch';
 
-// Secondary routes are code-split so Google visitors landing on `/` download only HomePage.
-const ServicesPage = lazy(loadServicesPage);
-const PortfolioPage = lazy(loadPortfolioPage);
-const ProjectDetailPage = lazy(loadProjectDetailPage);
-const AboutPage = lazy(loadAboutPage);
-const CareersPage = lazy(loadCareersPage);
-const ContactPage = lazy(loadContactPage);
-const PrivacyPage = lazy(loadPrivacyPage);
-const TermsPage = lazy(loadTermsPage);
-const ServiceLandingPage = lazy(loadServiceLandingPage);
-const LocationLandingPage = lazy(loadLocationLandingPage);
+// Only the internal Admin portal is code-split so all public pages switch in 0ms with zero loading flash.
 const AdminPage = lazy(loadAdminPage);
 
 function AppRoutes() {
@@ -52,26 +39,7 @@ function AppRoutes() {
     applyClientSeo(seo);
   }, [currentPath, projects, siteSettings, banners]);
 
-  // Warm the most common secondary routes quietly once the browser is idle
-  useEffect(() => {
-    const warm = () => {
-      void loadServicesPage();
-      void loadAboutPage();
-      void loadPortfolioPage();
-    };
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (h: number) => void;
-    };
-    if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(warm, { timeout: 2500 });
-      return () => {
-        win.cancelIdleCallback?.(id);
-      };
-    }
-    const timer = globalThis.setTimeout(warm, 1800);
-    return () => globalThis.clearTimeout(timer);
-  }, []);
+  // Public pages are eagerly bundled for instant 0ms navigation; no secondary chunk warming needed.
 
   // Privacy-friendly pageview & click analytics (skips /admin)
   useEffect(() => {

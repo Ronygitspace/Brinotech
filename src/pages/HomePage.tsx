@@ -34,10 +34,14 @@ export function HomePage() {
         ref={heroRef}
         className="relative min-h-[460px] md:min-h-[500px] lg:h-[min(86vh,640px)] flex items-center overflow-hidden bg-[#0b1120] pt-24 pb-12 sm:pt-28 sm:pb-14"
       >
-        <motion.div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        <motion.img
+          src={banners.home}
+          alt=""
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
           style={{
-            backgroundImage: `url('${banners.home}')`,
             y: heroBgY,
             scale: heroBgScale,
           }}

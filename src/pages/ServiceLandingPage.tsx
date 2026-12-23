@@ -165,6 +165,8 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
                   src={editorial.visuals.primary.src}
                   alt={editorial.visuals.primary.alt}
                   loading="eager"
+                  fetchPriority="high"
+                  decoding="sync"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0b1120]/90 via-[#0b1120]/25 to-transparent" />
@@ -627,9 +629,12 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
 
       {/* Focused Bottom CTA Band */}
       <section className="relative overflow-hidden bg-[#0b1120] py-16 sm:py-20 text-white">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: `url('${editorial.visuals.heroBanner}')` }}
+        <img
+          src={editorial.visuals.heroBanner}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-20 pointer-events-none select-none"
           aria-hidden="true"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b1120] via-[#0b1120]/90 to-[#0b1120]/80" aria-hidden="true" />

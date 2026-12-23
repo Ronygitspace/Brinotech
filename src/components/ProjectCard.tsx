@@ -27,6 +27,8 @@ export function ProjectCard({ project, index = 0 }: { project: Project; index?: 
             alt={`${project.name}${project.client_country ? ` — ${project.client_country}` : ''}`}
             fallbackTitle={project.name}
             loading={index < 3 ? 'eager' : 'lazy'}
+            fetchPriority={index < 3 ? 'high' : 'auto'}
+            decoding={index < 3 ? 'sync' : 'async'}
             className="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
           />
         </div>
