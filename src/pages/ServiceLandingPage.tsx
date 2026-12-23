@@ -10,6 +10,8 @@ import {
 } from '../components/ServiceShowcaseModules';
 import { WebEngineeringGallery } from '../components/WebEngineeringUiShowcase';
 import { PrivateRagGallery } from '../components/PrivateRagUiShowcase';
+import { VoiceAgentGallery } from '../components/VoiceAgentUiShowcase';
+import { InlineProjectEstimator } from '../components/InlineProjectEstimator';
 import {
   LOCATION_LANDING_PAGES,
   SERVICE_LANDING_PAGES,
@@ -67,8 +69,8 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
       {/* Full-Width Key Facts Strip */}
       <section className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-            <div className="py-5 pr-4 lg:pr-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4">
+            <div className="py-5 pr-4 border-b border-r border-slate-200 lg:border-b-0 lg:pr-6">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Typical Timeline
               </p>
@@ -76,7 +78,7 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
                 {srv.timeline}
               </p>
             </div>
-            <div className="py-5 pl-4 lg:px-6">
+            <div className="py-5 pl-4 border-b border-slate-200 lg:border-b-0 lg:border-r lg:px-6">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Indicative Budget
               </p>
@@ -84,7 +86,7 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
                 {srv.priceRange}
               </p>
             </div>
-            <div className="py-5 pr-4 lg:px-6">
+            <div className="py-5 pr-4 border-r border-slate-200 lg:px-6">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 {editorial.primaryMetricLabel}
               </p>
@@ -201,6 +203,8 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
             <WebEngineeringGallery />
           ) : srv.slug === 'private-llm-rag' ? (
             <PrivateRagGallery />
+          ) : srv.slug === 'ai-voice-agents' ? (
+            <VoiceAgentGallery />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               <Reveal className="lg:col-span-7">
@@ -265,7 +269,7 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
               </p>
             </Reveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
               {editorial.tiers.map((tier) => (
                 <article
                   key={tier.name}
@@ -301,7 +305,7 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
                     <button
                       type="button"
                       onClick={() => openEstimateModal(srv.estimatePreset)}
-                      className={`w-full py-2.5 px-4 rounded-xl text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-bold leading-snug transition-colors cursor-pointer ${
                         tier.highlight
                           ? 'bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a]'
                           : 'bg-white border border-slate-300 hover:border-slate-900 text-slate-900'
@@ -312,6 +316,14 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
                   </div>
                 </article>
               ))}
+            </div>
+
+            <div className="mt-10">
+              <InlineProjectEstimator
+                slug={srv.slug}
+                serviceName={srv.shortName}
+                estimatePreset={srv.estimatePreset}
+              />
             </div>
           </div>
         </div>
@@ -372,7 +384,7 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
 
           <div className="relative mb-14 sm:mb-18">
             <div className="hidden lg:block absolute top-5 left-0 right-0 h-px bg-slate-200" aria-hidden="true" />
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-6 lg:gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 lg:gap-5">
               {editorial.phases.map((phase, idx) => (
                 <Reveal key={phase.step} delay={idx * 0.03}>
                   <article id={`phase-${phase.step}`} className="relative pt-1">
@@ -454,7 +466,7 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
               </a>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {matchedProjects.map((proj) => (
                 <a
                   key={proj.id}
@@ -560,7 +572,7 @@ export function ServiceLandingPage({ slug }: { slug: string }) {
                       e.preventDefault();
                       navigate(rs.path);
                     }}
-                    className="text-sm font-semibold text-slate-900 hover:text-[#b45309] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                    className="text-sm font-semibold text-slate-900 hover:text-[#b45309] inline-flex items-center gap-1 transition-colors"
                   >
                     <span>{rs.name}</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#b45309]" aria-hidden="true" />

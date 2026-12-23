@@ -1,4 +1,4 @@
-import type { SeoPayload } from './seoConfig';
+import { getHreflangEntries, type SeoPayload } from './seoConfig';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -60,9 +60,13 @@ export function applyClientSeo(seo: SeoPayload): void {
   upsertMeta('name', 'ICBM', '23.7937, 90.4066');
 
   upsertLink('canonical', seo.canonicalUrl);
-  ['en', 'en-US', 'en-GB', 'en-AE', 'en-SG', 'en-AU', 'en-CA', 'en-IN', 'en-BD', 'x-default'].forEach((lang) =>
-    upsertHreflang(lang, seo.canonicalUrl)
-  );
+  const desiredHreflangs = getHreflangEntries(seo.canonicalUrl);
+  const keepSet = new Set(desiredHreflangs.map((item) => item.hreflang));
+  document.head.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]').forEach((el) => {
+    const lang = el.getAttribute('hreflang');
+    if (!lang || !keepSet.has(lang)) el.remove();
+  });
+  desiredHreflangs.forEach(({ hreflang, href }) => upsertHreflang(hreflang, href));
   upsertLink('alternate', seo.llmsUrl, {
     type: 'text/plain',
     title: 'Brinotech AI Context (llms.txt)',

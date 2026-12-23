@@ -5,9 +5,9 @@ import { ActionButton } from '../components/ui/ActionButton';
 import { PageBanner, Reveal } from '../components/ui/MotionPrimitives';
 
 const CAREER_TRACKS = [
-  'Web Engineering (TypeScript / React / Node.js)',
+  'Core Systems & Applied AI (Python / Go / Rust / FastAPI)',
+  'Web Engineering (TypeScript / React / Next.js / Node.js)',
   'Mobile Engineering (Flutter / Swift / Kotlin)',
-  'Applied AI & Private LLM (Python / FastAPI / RAG)',
   'UI/UX Product Design',
   'QA Automation & DevOps',
   'Other / General Application',
@@ -113,19 +113,19 @@ export function CareersPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 mb-12 sm:mb-16">
             {[
               {
+                icon: Server,
+                title: 'Core Systems & Applied AI',
+                desc: 'Python, Go (Golang), Rust, FastAPI, Private LLM & RAG pipelines, high-throughput APIs, and air-gapped VPC hosting.',
+              },
+              {
                 icon: Layout,
                 title: 'Web Engineering',
-                desc: 'TypeScript, Node.js, React, Next.js, PostgreSQL, and scalable cloud-native SaaS & commerce platforms.',
+                desc: 'TypeScript, React, Next.js, Node.js, PostgreSQL, and scalable cloud-native SaaS & commerce platforms.',
               },
               {
                 icon: Smartphone,
                 title: 'Mobile Engineering',
                 desc: 'Flutter, Swift, Kotlin, offline-first field tools, and high-conversion consumer mobile experiences.',
-              },
-              {
-                icon: Server,
-                title: 'Applied AI & Private LLM',
-                desc: 'Python, FastAPI, vector retrieval pipelines, SIP voice agents, and air-gapped VPC model hosting.',
               },
             ].map((track, idx) => {
               const Icon = track.icon;

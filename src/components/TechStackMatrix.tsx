@@ -10,12 +10,13 @@ import {
   Server,
   ShieldCheck,
   Smartphone,
+  Terminal,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { ActionButton } from './ui/ActionButton';
 import { Reveal } from './ui/MotionPrimitives';
 
-type DomainId = 'all' | 'react' | 'node' | 'ai' | 'cloud' | 'mobile';
+type DomainId = 'all' | 'core' | 'ai' | 'react' | 'node' | 'cloud' | 'mobile';
 type ViewMode = 'grid' | 'matrix';
 
 interface TechEntry {
@@ -23,7 +24,7 @@ interface TechEntry {
   name: string;
   domain: Exclude<DomainId, 'all'>;
   domainLabel: string;
-  levelLabel: 'Core Strength' | 'Production Proven' | 'Advanced';
+  levelLabel: 'Top Priority' | 'Core Strength' | 'Production Proven' | 'Advanced';
   score: number;
   segments: 4 | 5;
   years: string;
@@ -33,12 +34,15 @@ interface TechEntry {
   typicalUse: string;
   estimatePreset: string;
   serviceHref: string;
+  featured?: boolean;
+  logoSrc?: string;
 }
 
 const DOMAIN_ICON_MAP: Record<Exclude<DomainId, 'all'>, React.ElementType> = {
+  core: Terminal,
+  ai: Cpu,
   react: LayoutGrid,
   node: Server,
-  ai: Cpu,
   cloud: ShieldCheck,
   mobile: Smartphone,
 };
@@ -49,14 +53,74 @@ const DOMAIN_TABS: Array<{
   icon: React.ElementType;
 }> = [
   { id: 'all', label: 'All Stack', icon: Layers },
+  { id: 'core', label: 'Python · Go · Rust', icon: Terminal },
+  { id: 'ai', label: 'AI & LLMs', icon: Cpu },
   { id: 'react', label: 'React', icon: LayoutGrid },
   { id: 'node', label: 'Node.js', icon: Server },
-  { id: 'ai', label: 'AI & LLMs', icon: Cpu },
   { id: 'cloud', label: 'Cloud VPC', icon: ShieldCheck },
   { id: 'mobile', label: 'Mobile Tech', icon: Smartphone },
 ];
 
 const TECH_ENTRIES: TechEntry[] = [
+  // Top Priority Core Languages (Python, Golang, Rust)
+  {
+    id: 'python',
+    name: 'Python (FastAPI & AI)',
+    domain: 'core',
+    domainLabel: 'Core Stack',
+    levelLabel: 'Top Priority',
+    score: 99,
+    segments: 5,
+    years: '9+ yrs',
+    productionCount: '95+ systems',
+    summary:
+      'Our #1 language for backend APIs, Private LLM & RAG pipelines, workflow automation, data engineering, and production machine learning inside isolated VPCs.',
+    companionStack: ['FastAPI', 'Django', 'PyTorch', 'Pydantic'],
+    typicalUse: 'AI/LLM platforms, automation pipelines, high-value SaaS APIs',
+    estimatePreset: 'Private LLM & RAG',
+    serviceHref: '/services/private-llm-rag',
+    featured: true,
+    logoSrc: '/static/images/tools/0py.png',
+  },
+  {
+    id: 'golang',
+    name: 'Golang (Go Microservices)',
+    domain: 'core',
+    domainLabel: 'Core Stack',
+    levelLabel: 'Top Priority',
+    score: 96,
+    segments: 5,
+    years: '7+ yrs',
+    productionCount: '42+ services',
+    summary:
+      'Go-to choice for ultra-concurrent API gateways, real-time streaming brokers, fintech payment rails, and cloud-native microservices with tiny memory footprints.',
+    companionStack: ['Gin / Fiber', 'gRPC', 'Kafka', 'PostgreSQL'],
+    typicalUse: 'High-throughput APIs, fintech rails, cloud infrastructure',
+    estimatePreset: 'Custom Software',
+    serviceHref: '/services/custom-software',
+    featured: true,
+    logoSrc: '/static/images/tools/0go.png',
+  },
+  {
+    id: 'rust',
+    name: 'Rust (Systems & Core)',
+    domain: 'core',
+    domainLabel: 'Core Stack',
+    levelLabel: 'Top Priority',
+    score: 94,
+    segments: 5,
+    years: '5+ yrs',
+    productionCount: '18+ engines',
+    summary:
+      'Memory-safe, zero-garbage-collection engineering for latency-critical financial engines, vector search indexing, edge proxies, and WebAssembly workloads.',
+    companionStack: ['Tokio', 'Axum / Actix', 'WebAssembly', 'Tonic gRPC'],
+    typicalUse: 'Low-latency engines, secure proxies, AI/data compute cores',
+    estimatePreset: 'Custom Software',
+    serviceHref: '/services/custom-software',
+    featured: true,
+    logoSrc: '/static/images/tools/0rust.png',
+  },
+
   // React & Modern Frontend
   {
     id: 'react',
@@ -387,7 +451,7 @@ export function TechStackMatrix({
   const { openEstimateModal, navigate } = useSite();
   const [activeDomain, setActiveDomain] = useState<DomainId>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [selectedId, setSelectedId] = useState<string>('react');
+  const [selectedId, setSelectedId] = useState<string>('python');
 
   const filteredTech = useMemo(() => {
     if (activeDomain === 'all') return TECH_ENTRIES;
@@ -412,9 +476,10 @@ export function TechStackMatrix({
   const tabCounts = useMemo(() => {
     const map: Record<DomainId, number> = {
       all: TECH_ENTRIES.length,
+      core: 0,
+      ai: 0,
       react: 0,
       node: 0,
-      ai: 0,
       cloud: 0,
       mobile: 0,
     };
@@ -449,28 +514,28 @@ export function TechStackMatrix({
             </div>
 
             {/* Refined Executive Metrics Card */}
-            <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-sm shrink-0 overflow-hidden">
-              <div className="px-4 sm:px-5 py-3.5 text-center">
-                <p className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums leading-none mb-1">
+            <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-sm w-full lg:w-auto lg:shrink-0 overflow-hidden">
+              <div className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-center">
+                <p className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums leading-none mb-1">
                   {domainSummary.count}
                 </p>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-0 whitespace-nowrap">
+                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-0 leading-tight sm:whitespace-nowrap">
                   Stack Items
                 </p>
               </div>
-              <div className="px-4 sm:px-5 py-3.5 text-center bg-amber-50/40">
-                <p className="text-xl sm:text-2xl font-extrabold text-[#b45309] tabular-nums leading-none mb-1">
+              <div className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-center bg-amber-50/40">
+                <p className="text-lg sm:text-2xl font-extrabold text-[#b45309] tabular-nums leading-none mb-1">
                   {domainSummary.avgScore}%
                 </p>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-0 whitespace-nowrap">
+                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-0 leading-tight sm:whitespace-nowrap">
                   Avg Depth
                 </p>
               </div>
-              <div className="px-4 sm:px-5 py-3.5 text-center">
-                <p className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums leading-none mb-1">
+              <div className="px-2.5 sm:px-5 py-3 sm:py-3.5 text-center">
+                <p className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums leading-none mb-1">
                   9+ yrs
                 </p>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-0 whitespace-nowrap">
+                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-0 leading-tight sm:whitespace-nowrap">
                   In Production
                 </p>
               </div>
@@ -583,13 +648,15 @@ export function TechStackMatrix({
                         className={`group relative overflow-hidden text-left rounded-2xl border p-5 transition-all duration-200 cursor-pointer flex flex-col h-full ${
                           isSelected
                             ? 'bg-white border-[#d97706] shadow-[0_14px_30px_-10px_rgba(15,23,42,0.16)] ring-2 ring-[#fbac3b]/35'
+                            : tech.featured
+                            ? 'bg-amber-50/35 border-[#fbac3b]/60 hover:border-[#d97706] hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-12px_rgba(217,119,6,0.2)]'
                             : 'bg-white border-slate-200 hover:border-[#fbac3b] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(15,23,42,0.12)]'
                         }`}
                       >
                         {/* Top Accent Hairline */}
                         <span
                           className={`absolute top-0 left-0 right-0 h-[3px] transition-opacity ${
-                            isSelected
+                            isSelected || tech.featured
                               ? 'bg-gradient-to-r from-[#fbac3b] to-[#d97706] opacity-100'
                               : 'bg-slate-900/10 opacity-0 group-hover:opacity-100'
                           }`}
@@ -598,15 +665,25 @@ export function TechStackMatrix({
 
                         <div className="flex items-start justify-between gap-3 mb-3.5">
                           <span
-                            className={`w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0 transition-colors ${
-                              isSelected
+                            className={`w-10 h-10 rounded-xl inline-flex items-center justify-center shrink-0 transition-colors overflow-hidden ${
+                              tech.logoSrc
+                                ? 'bg-white border border-slate-200/90 p-1.5 shadow-2xs'
+                                : isSelected
                                 ? 'bg-[#0f172a] text-[#fbac3b]'
                                 : 'bg-slate-100 text-slate-700 group-hover:bg-[#fbac3b]/15 group-hover:text-[#b45309]'
                             }`}
                           >
-                            <DomainIcon className="w-[18px] h-[18px]" aria-hidden="true" />
+                            {tech.logoSrc ? (
+                              <img src={tech.logoSrc} alt={tech.name} className="w-full h-full object-contain" />
+                            ) : (
+                              <DomainIcon className="w-[18px] h-[18px]" aria-hidden="true" />
+                            )}
                           </span>
-                          <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-md tabular-nums">
+                          <span className={`text-[11px] font-bold px-2 py-1 rounded-md tabular-nums ${
+                            tech.featured
+                              ? 'text-[#92400e] bg-[#fbac3b]/20'
+                              : 'text-slate-600 bg-slate-100'
+                          }`}>
                             {tech.years}
                           </span>
                         </div>
@@ -692,13 +769,19 @@ export function TechStackMatrix({
                               <td className="py-3.5 px-5 font-bold text-slate-900">
                                 <span className="inline-flex items-center gap-2.5">
                                   <span
-                                    className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 ${
-                                      isSelected
+                                    className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 overflow-hidden ${
+                                      tech.logoSrc
+                                        ? 'bg-white border border-slate-200 p-1'
+                                        : isSelected
                                         ? 'bg-[#0f172a] text-[#fbac3b]'
                                         : 'bg-slate-100 text-slate-600'
                                     }`}
                                   >
-                                    <DomainIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                                    {tech.logoSrc ? (
+                                      <img src={tech.logoSrc} alt={tech.name} className="w-full h-full object-contain" />
+                                    ) : (
+                                      <DomainIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                                    )}
                                   </span>
                                   <span>{tech.name}</span>
                                 </span>
@@ -745,8 +828,14 @@ export function TechStackMatrix({
                   className="relative z-10"
                 >
                   <div className="flex items-start justify-between gap-3 mb-4">
-                    <span className="w-12 h-12 rounded-xl bg-[#fbac3b] text-[#0f172a] inline-flex items-center justify-center shrink-0 shadow-sm">
-                      <ActiveDomainIcon className="w-6 h-6" aria-hidden="true" />
+                    <span className={`w-12 h-12 rounded-xl inline-flex items-center justify-center shrink-0 shadow-sm overflow-hidden ${
+                      activeTech.logoSrc ? 'bg-white p-2' : 'bg-[#fbac3b] text-[#0f172a]'
+                    }`}>
+                      {activeTech.logoSrc ? (
+                        <img src={activeTech.logoSrc} alt={activeTech.name} className="w-full h-full object-contain" />
+                      ) : (
+                        <ActiveDomainIcon className="w-6 h-6" aria-hidden="true" />
+                      )}
                     </span>
                     <div className="text-right">
                       <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#fbac3b]">

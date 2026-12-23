@@ -70,14 +70,14 @@ function FintechPortalUI() {
       </div>
 
       {/* App header */}
-      <div className="px-5 py-3.5 bg-[#0f172a] text-white flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-5">
+      <div className="px-4 sm:px-5 py-3.5 bg-[#0f172a] text-white flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-5">
           <span className="text-sm font-extrabold tracking-tight text-white">NordPay Treasury</span>
           <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-lg">
             <button
               type="button"
               onClick={() => setTab('overview')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+              className={`min-h-[34px] px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                 tab === 'overview' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -86,7 +86,7 @@ function FintechPortalUI() {
             <button
               type="button"
               onClick={() => setTab('approvals')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+              className={`min-h-[34px] px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                 tab === 'approvals' ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -94,15 +94,15 @@ function FintechPortalUI() {
             </button>
           </div>
         </div>
-        <span className="text-[11px] text-slate-300 font-medium whitespace-nowrap">
+        <span className="text-[11px] text-slate-300 font-medium truncate max-w-full">
           Acme Europe GmbH · Role: CFO
         </span>
       </div>
 
       {/* App body */}
-      <div className="p-5 flex-1 flex flex-col gap-4 bg-slate-50/60">
+      <div className="p-4 sm:p-5 flex-1 flex flex-col gap-4 bg-slate-50/60">
         {/* Account balances */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {[
             { ccy: 'USD Operating', bal: '$4,280,410', delta: '+2.4%' },
             { ccy: 'EUR Reserve', bal: '€2,915,820', delta: '+0.9%' },
@@ -110,7 +110,7 @@ function FintechPortalUI() {
           ].map((acct) => (
             <div key={acct.ccy} className="rounded-xl border border-slate-200 bg-white p-3.5">
               <p className="text-[11px] font-medium text-slate-500 mb-1 truncate">{acct.ccy}</p>
-              <p className="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums mb-0.5 truncate">
+              <p className="text-base font-extrabold text-slate-900 tabular-nums mb-0.5">
                 {acct.bal}
               </p>
               <p className={`text-[11px] font-semibold tabular-nums mb-0 ${acct.delta.startsWith('-') ? 'text-rose-600' : 'text-emerald-700'}`}>
@@ -162,11 +162,11 @@ function FintechPortalUI() {
               <circle cx="560" cy="18" r="4" fill="#0f172a" />
               <circle cx="560" cy="48" r="3.5" fill="#d97706" />
             </svg>
-            <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100 tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-slate-500 pt-2 border-t border-slate-100 tabular-nums">
               <span>May 08</span>
-              <span>May 12</span>
+              <span className="hidden sm:inline">May 12</span>
               <span>May 16</span>
-              <span>May 20</span>
+              <span className="hidden sm:inline">May 20</span>
               <span className="font-semibold text-slate-700">Today · $8.32M equiv.</span>
             </div>
           </div>
@@ -174,17 +174,17 @@ function FintechPortalUI() {
 
         {/* Transfers ledger */}
         <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+          <div className="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold text-slate-900 mb-0">
               {tab === 'approvals' ? 'Dual-Control Approval Queue' : 'Recent Outbound Transfers'}
             </p>
-            <span className="text-[11px] text-slate-500">Click Approve to test workflow</span>
+            <span className="text-[11px] text-slate-500">Tap Approve to test workflow</span>
           </div>
-          <div className="divide-y divide-slate-100 overflow-x-auto">
+          <div className="divide-y divide-slate-100">
             {transfers.map((tr) => (
               <div
                 key={tr.id}
-                className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs min-w-[420px]"
+                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 text-xs"
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900 truncate mb-0">
@@ -194,13 +194,13 @@ function FintechPortalUI() {
                     {tr.id} · {tr.rail}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                   <span className="font-bold text-slate-900 tabular-nums">{tr.amount}</span>
                   {tr.status === 'pending' ? (
                     <button
                       type="button"
                       onClick={() => approveTransfer(tr.id)}
-                      className="px-2.5 py-1 rounded-md bg-[#0f172a] hover:bg-[#b45309] text-white text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                      className="min-h-[34px] px-3 py-1 rounded-md bg-[#0f172a] hover:bg-[#b45309] text-white text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
                     >
                       Approve
                     </button>
@@ -269,24 +269,24 @@ function HeadlessStorefrontUI() {
           <Lock className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
           <span className="truncate font-[var(--font-mono)]">store.skandiahome.com</span>
         </div>
-        <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+        <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap hidden sm:inline">
           0.9s LCP
         </span>
       </div>
 
       {/* Storefront header */}
-      <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3 bg-white">
+      <div className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 bg-white">
         <span className="text-xs font-extrabold tracking-[0.14em] uppercase text-slate-900">
           Skandia Home
         </span>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-md">
             {(['EUR', 'USD', 'GBP'] as const).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setCurrency(code)}
-                className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
+                className={`min-h-[28px] px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
                   currency === code ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
                 }`}
               >

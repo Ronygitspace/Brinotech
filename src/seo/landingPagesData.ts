@@ -134,7 +134,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
       'Two-way sync with SAP, Salesforce, HubSpot, Stripe, and internal tools',
       'Automated test suites, CI/CD deploys, and cloud infrastructure scripts',
     ],
-    techStack: ['Python', 'FastAPI', 'Django', 'TypeScript', 'Node.js', 'Go', 'Rust', 'PostgreSQL', 'Redis', 'Docker', 'Kubernetes', 'AWS / GCP'],
+    techStack: ['Python', 'Go (Golang)', 'Rust', 'FastAPI', 'TypeScript', 'Node.js', 'PostgreSQL', 'Redis', 'Docker', 'Kubernetes', 'AWS / GCP'],
     compliancePoints: [
       'NDA signed before looking at your repositories or workflows',
       'Role-based access, SSO, and timestamped change logs',
@@ -219,7 +219,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
       'Inline page citations and evaluation tests to catch wrong answers',
       'Active Directory permission filters and query audit history',
     ],
-    techStack: ['Python', 'vLLM', 'Llama 3', 'Qdrant', 'Pinecone', 'Milvus', 'FastAPI', 'PostgreSQL', 'LangGraph', 'AWS Private VPC', 'On-Prem GPU'],
+    techStack: ['Python', 'Go (Golang)', 'Rust', 'vLLM', 'Llama 3', 'Qdrant', 'Pinecone', 'Milvus', 'FastAPI', 'PostgreSQL', 'LangGraph', 'AWS Private VPC'],
     compliancePoints: [
       'Zero prompts or documents sent to public training endpoints',
       'Data stays inside your chosen US, EU, UK, UAE, or on-prem hardware',
@@ -283,7 +283,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
     kicker: 'Autonomous Operations',
     name: 'AI Automation Workflows',
     shortName: 'AI Automation',
-    metaTitle: 'AI Automation Workflow Agency — Automate Any Task | Brinotech',
+    metaTitle: 'AI Automation Workflows & Agentic Ops | Brinotech',
     metaDescription:
       'Automate any task across CRM, ERP, email & internal apps with agentic AI workflows, LangGraph orchestration & HITL approvals. Book a 48h scope.',
     heroHeadline: 'AI Automation Workflows That Clear Manual Queues',
@@ -304,7 +304,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
       'Pause-for-approval queues when dollar amounts or exceptions exceed limits',
       'Retry queues, failure alerts, and step-by-step run logs',
     ],
-    techStack: ['Python', 'FastAPI', 'LangGraph', 'CrewAI', 'Temporal', 'n8n', 'Make', 'Workato APIs', 'Redis', 'PostgreSQL', 'OpenAI / Private LLMs'],
+    techStack: ['Python', 'Go (Golang)', 'Rust', 'FastAPI', 'LangGraph', 'CrewAI', 'Temporal', 'n8n', 'Make', 'Redis', 'PostgreSQL'],
     compliancePoints: [
       'Plain code rules block risky financial or database changes automatically',
       'Zero-retention API configs or routing through your private model',
@@ -368,7 +368,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
     kicker: 'Real-Time Voice AI',
     name: 'AI Voice Agent Development',
     shortName: 'AI Voice Agents',
-    metaTitle: 'Enterprise AI Voice Agent Development (SIP/Twilio) | Brinotech',
+    metaTitle: 'AI Voice Agent Development (SIP/Twilio) | Brinotech',
     metaDescription:
       'Sub-500ms inbound & outbound AI voice agents over SIP/Twilio with multilingual support, booking tool-calling & live human handoff. Request a scope.',
     heroHeadline: 'AI Voice Agents Responding in Under 500ms',
@@ -389,7 +389,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
       'Live tool calls for bookings, order status, refunds, and screening',
       'Structured summaries logged to your CRM plus warm human handoff',
     ],
-    techStack: ['Python', 'FastAPI', 'LiveKit', 'OpenAI Realtime', 'SIP / Twilio', 'WebRTC', 'Deepgram', 'Redis', 'PostgreSQL'],
+    techStack: ['Python', 'Go (Golang)', 'Rust', 'FastAPI', 'LiveKit', 'OpenAI Realtime', 'SIP / Twilio', 'WebRTC', 'Deepgram', 'Redis', 'PostgreSQL'],
     compliancePoints: [
       'Custom recording notices and caller consent checks',
       'Sensitive details automatically masked in stored transcripts',
@@ -453,7 +453,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
     kicker: 'Native & Cross-Platform',
     name: 'Mobile App Development',
     shortName: 'Mobile Apps',
-    metaTitle: 'iOS, Android & Flutter Mobile App Development | Brinotech',
+    metaTitle: 'iOS, Android & Flutter App Development | Brinotech',
     metaDescription:
       'Native Swift iOS, Kotlin Android & Flutter cross-platform mobile apps with offline sync, Apple/Google Pay & full store launch. Get a 48h estimate.',
     heroHeadline: 'iOS, Android & Flutter Apps Built for Everyday Use',
@@ -559,7 +559,7 @@ export const SERVICE_LANDING_PAGES: ServiceLandingPageData[] = [
       'Real-time WebSocket dashboards and double-entry transaction ledgers',
       'Edge caching, fast Core Web Vitals, and clean technical SEO markup',
     ],
-    techStack: ['TypeScript', 'React', 'Next.js', 'Node.js', 'GraphQL', 'PostgreSQL', 'Kafka', 'Redis', 'AWS', 'GCP', 'Stripe'],
+    techStack: ['Python', 'Go (Golang)', 'Rust', 'TypeScript', 'React', 'Next.js', 'Node.js', 'GraphQL', 'PostgreSQL', 'Kafka', 'Redis', 'AWS / GCP'],
     compliancePoints: [
       'Database-level isolation between customer workspaces',
       'Duplicate-safe payment webhooks and accurate balance ledgers',

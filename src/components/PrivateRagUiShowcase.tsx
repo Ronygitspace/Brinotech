@@ -68,14 +68,14 @@ export function PrivateRagWorkbench() {
       </div>
 
       {/* Three-pane workspace */}
-      <div className="grid grid-cols-1 md:grid-cols-12 flex-1 min-h-[360px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-[360px]">
         {/* Left: Permission-scoped document folders */}
-        <aside className="md:col-span-3 border-b md:border-b-0 md:border-r border-white/10 p-3.5 bg-[#0b1120] flex flex-col justify-between gap-4">
+        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-white/10 p-3.5 bg-[#0b1120] flex flex-col justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">
               Document Access
             </p>
-            <ul className="space-y-1 mb-0">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1 mb-0">
               {FOLDERS.map((folder, idx) => (
                 <li
                   key={folder.name}
@@ -108,7 +108,7 @@ export function PrivateRagWorkbench() {
         </aside>
 
         {/* Middle: Q&A response with interactive citation markers */}
-        <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-white/10 p-4 flex flex-col justify-between gap-4 bg-[#0f172a]/70">
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-white/10 p-4 flex flex-col justify-between gap-4 bg-[#0f172a]/70">
           <div className="space-y-3">
             <div className="rounded-lg bg-white/[0.06] border border-white/10 px-3 py-2">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -125,7 +125,7 @@ export function PrivateRagWorkbench() {
                 <button
                   type="button"
                   onClick={() => setActiveCitation(1)}
-                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums cursor-pointer transition-colors ${
+                  className={`inline-flex items-center justify-center min-w-[28px] min-h-[24px] px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
                     activeCitation === 1
                       ? 'bg-[#fbac3b] text-[#0f172a]'
                       : 'bg-white/15 text-white hover:bg-white/25'
@@ -139,7 +139,7 @@ export function PrivateRagWorkbench() {
                 <button
                   type="button"
                   onClick={() => setActiveCitation(2)}
-                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums cursor-pointer transition-colors ${
+                  className={`inline-flex items-center justify-center min-w-[28px] min-h-[24px] px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
                     activeCitation === 2
                       ? 'bg-[#fbac3b] text-[#0f172a]'
                       : 'bg-white/15 text-white hover:bg-white/25'
@@ -153,7 +153,7 @@ export function PrivateRagWorkbench() {
                 <button
                   type="button"
                   onClick={() => setActiveCitation(3)}
-                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums cursor-pointer transition-colors ${
+                  className={`inline-flex items-center justify-center min-w-[28px] min-h-[24px] px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
                     activeCitation === 3
                       ? 'bg-[#fbac3b] text-[#0f172a]'
                       : 'bg-white/15 text-white hover:bg-white/25'
@@ -166,12 +166,12 @@ export function PrivateRagWorkbench() {
           </div>
 
           <p className="text-[10px] text-slate-400 pt-2 border-t border-white/10 mb-0">
-            Click [1], [2], or [3] to jump straight to the source clause.
+            Tap [1], [2], or [3] to jump straight to the source clause.
           </p>
         </div>
 
         {/* Right: Clean, typo-free contract page viewer */}
-        <div className="md:col-span-5 bg-slate-100 p-4 flex flex-col gap-2.5 text-slate-900">
+        <div className="lg:col-span-5 bg-slate-100 p-4 flex flex-col gap-2.5 text-slate-900">
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600">
             <span className="inline-flex items-center gap-1.5 truncate">
               <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />

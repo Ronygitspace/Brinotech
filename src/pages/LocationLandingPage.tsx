@@ -180,7 +180,7 @@ export function LocationLandingPage({ slug }: { slug: string }) {
               </a>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {featuredProjects.map((proj) => (
                 <a
                   key={proj.id}
@@ -226,7 +226,7 @@ export function LocationLandingPage({ slug }: { slug: string }) {
             </h2>
           </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
             {loc.faqs.map((faq) => (
               <article key={faq.question} className="rounded-2xl border border-slate-200 bg-white p-6">
                 <h3 className="text-base font-bold text-slate-900 mb-2 leading-snug">{faq.question}</h3>

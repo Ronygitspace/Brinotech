@@ -6,19 +6,19 @@ import { AnimatedCounter, PageBanner, Reveal, SmartImage } from '../components/u
 import { TechStackMatrix } from '../components/TechStackMatrix';
 import { ClientTestimonialsCarousel } from '../components/ClientTestimonialsCarousel';
 
-const TOOLS = [
-  { name: 'Python', src: '/static/images/tools/0py.png' },
+const TOOLS: Array<{ name: string; src: string; priority?: boolean }> = [
+  { name: 'Python', src: '/static/images/tools/0py.png', priority: true },
+  { name: 'Go (Golang)', src: '/static/images/tools/0go.png', priority: true },
+  { name: 'Rust', src: '/static/images/tools/0rust.png', priority: true },
   { name: 'JavaScript', src: '/static/images/tools/0js.png' },
-  { name: 'HTML5', src: '/static/images/tools/0html.png' },
-  { name: 'CSS3', src: '/static/images/tools/0css.png' },
-  { name: 'Go', src: '/static/images/tools/0go.png' },
-  { name: 'Android', src: '/static/images/tools/0android.png' },
   { name: 'Dart', src: '/static/images/tools/0dart.png' },
   { name: 'Kotlin', src: '/static/images/tools/0kotlin.png' },
-  { name: 'C++', src: '/static/images/tools/0cpp.webp' },
-  { name: 'Java', src: '/static/images/tools/0java.webp' },
-  { name: 'Rust', src: '/static/images/tools/0rust.png' },
   { name: 'Swift', src: '/static/images/tools/0swift.png' },
+  { name: 'Java', src: '/static/images/tools/0java.webp' },
+  { name: 'C++', src: '/static/images/tools/0cpp.webp' },
+  { name: 'Android', src: '/static/images/tools/0android.png' },
+  { name: 'HTML5', src: '/static/images/tools/0html.png' },
+  { name: 'CSS3', src: '/static/images/tools/0css.png' },
 ];
 
 export function AboutPage() {
@@ -141,15 +141,26 @@ export function AboutPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
             {TOOLS.map((tool, idx) => (
               <Reveal key={tool.name} delay={(idx % 6) * 0.035}>
-                <div className="group h-28 rounded-2xl border border-slate-200 bg-white hover:border-[#fbac3b] hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.18)] transition-all duration-200 flex flex-col items-center justify-center gap-2.5 p-4">
-                  <div className="h-10 flex items-center justify-center">
+                <div
+                  className={`group relative h-28 rounded-2xl border hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(15,23,42,0.18)] transition-all duration-200 flex flex-col items-center justify-center gap-2 p-4 ${
+                    tool.priority
+                      ? 'border-[#fbac3b] bg-amber-50/45 shadow-[0_8px_22px_-14px_rgba(217,119,6,0.35)]'
+                      : 'border-slate-200 bg-white hover:border-[#fbac3b]'
+                  }`}
+                >
+                  {tool.priority && (
+                    <span className="text-[9.5px] font-extrabold uppercase tracking-[0.1em] text-[#b45309] leading-none">
+                      Top Stack
+                    </span>
+                  )}
+                  <div className="h-9 flex items-center justify-center">
                     <SmartImage
                       src={tool.src}
                       alt={tool.name}
                       className="max-h-9 w-auto object-contain group-hover:scale-105 transition-transform duration-200"
                     />
                   </div>
-                  <span className="text-xs font-bold text-slate-700 group-hover:text-slate-900 transition-colors">
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-slate-900 transition-colors">
                     {tool.name}
                   </span>
                 </div>

@@ -471,6 +471,7 @@ function buildOrganizationNode(origin: string, siteSettings: SiteSettings) {
       },
     ],
     knowsAbout: [
+      'Python, Go (Golang), Rust, FastAPI, TypeScript, React, Next.js, Node.js, AWS, GCP',
       'Custom Software Development Company in Dhaka, Bangladesh',
       'Enterprise Software Export & Dedicated Engineering Teams Bangladesh',
       'Enterprise Software Development Partner USA, UK, Canada & Australia',
@@ -489,7 +490,6 @@ function buildOrganizationNode(origin: string, siteSettings: SiteSettings) {
       'Native iOS (Swift), Android (Kotlin) & Flutter Mobile App Development',
       'FinTech Multi-Currency Settlement, Banking Ledgers & Headless eCommerce',
       'GDPR, HIPAA & ISO-Aligned Cloud Architecture',
-      'Python, TypeScript, React, Next.js, FastAPI, Django, Go, Rust, AWS, GCP',
     ],
     sameAs,
     hasOfferCatalog: {
@@ -606,6 +606,7 @@ export function getRouteSeo({
   const path = normalizePathname(pathname);
   const canonicalUrl = `${cleanOrigin}${path === '/index.html' ? '/' : path}`;
   const llmsUrl = `${cleanOrigin}/llms.txt`;
+  const dateModified = new Date().toISOString().slice(0, 10);
   const orgNode = buildOrganizationNode(cleanOrigin, siteSettings);
   const websiteNode = {
     '@type': 'WebSite',
@@ -621,33 +622,18 @@ export function getRouteSeo({
     },
   };
 
-  // Researched high-intent SEO, AEO & GEO keyword clusters across Dhaka/BD, USA, UK, Canada, Australia, Dubai/UAE, India & Global
+  // Focused, non-stuffed SEO/AEO/GEO keyword set prioritizing Python, Go & Rust alongside core enterprise AI services
   const coreKeywords = [
     'Brinotech',
-    'custom software development company Dhaka Bangladesh',
-    'top software company in Dhaka Bangladesh',
-    'AI automation company Bangladesh',
-    'enterprise AI automation agency USA UK Canada Australia',
-    'AI software development company Dubai UAE',
-    'enterprise AI engineering partner India South Asia',
-    'agentic AI workflows',
-    'multi-agent orchestration LangGraph CrewAI',
-    'autonomous business process automation',
-    'human-in-the-loop AI automation',
-    'enterprise iPaaS automation n8n Make Workato',
-    'custom AI voice agent development SIP Twilio',
-    'multilingual AI call center automation English Arabic',
-    'enterprise RAG development services',
-    'private knowledge base AI integration',
-    'vector database implementation Qdrant Pinecone Milvus',
-    'Private LLM deployment zero-data-retention VPC',
-    'data sovereignty compliant AI architecture UAE EU',
-    'LLM fine-tuning and domain adaptation',
-    'B2B SaaS product development services',
-    'bespoke ERP CRM pipeline development',
-    'legacy system modernization and AI automation consulting',
-    'iOS Android Flutter mobile app development company',
-    'dedicated software engineering teams',
+    'Python Go Rust software engineering',
+    'custom software development company',
+    'Private LLM & enterprise RAG',
+    'AI automation workflows',
+    'AI voice agent development',
+    'multi-tenant B2B SaaS engineering',
+    'iOS Android Flutter app development',
+    'dedicated engineering teams',
+    'enterprise AI partner USA UK UAE Canada Australia Bangladesh',
   ].join(', ');
 
   if (path === '/services') {
@@ -733,6 +719,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            dateModified,
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             about: { '@id': `${cleanOrigin}/#organization` },
@@ -965,6 +952,7 @@ export function getRouteSeo({
               url: canonicalUrl,
               name: srv.metaTitle,
               description: srv.metaDescription,
+              dateModified,
               inLanguage: 'en',
               isPartOf: { '@id': `${cleanOrigin}/#website` },
               about: { '@id': `${canonicalUrl}#service` },
@@ -1066,6 +1054,7 @@ export function getRouteSeo({
               url: canonicalUrl,
               name: loc.metaTitle,
               description: loc.metaDescription,
+              dateModified,
               inLanguage: 'en',
               isPartOf: { '@id': `${cleanOrigin}/#website` },
               about: { '@id': `${canonicalUrl}#regional-service` },
@@ -1108,9 +1097,9 @@ export function getRouteSeo({
   }
 
   if (path === '/portfolio') {
-    const title = 'Enterprise Software, Mobile App & AI Portfolio | Brinotech';
+    const title = 'Software, Mobile App & AI Portfolio | Brinotech';
     const description =
-      'Explore 201+ production builds across US, Europe, UAE & Asia: fintech ledgers, headless commerce, AI voice & workflow automation, and Private RAG systems.';
+      'Explore 201+ production builds across US, Europe, UAE & Asia: fintech ledgers, headless commerce, AI automation, and Private RAG systems.';
     const ogImage = absUrl(cleanOrigin, banners.portfolio, '/src/assets/images/banner_portfolio_work_1796941753889.jpg');
     return {
       title,
@@ -1137,6 +1126,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            dateModified,
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             about: { '@id': `${cleanOrigin}/#organization` },
@@ -1241,6 +1231,7 @@ export function getRouteSeo({
               url: canonicalUrl,
               name: title,
               description,
+              dateModified,
               inLanguage: 'en',
               isPartOf: { '@id': `${cleanOrigin}/#website` },
               about: { '@id': `${canonicalUrl}#case-study` },
@@ -1262,7 +1253,7 @@ export function getRouteSeo({
   }
 
   if (path === '/about') {
-    const title = 'About Brinotech — Global Software & AI Partner Since 2016';
+    const title = 'About Brinotech | Global Software & AI Partner';
     const description =
       'Trusted since 2016 with 201+ delivered systems and 12M+ end users across North America, Europe, UAE & APAC. 100% IP ownership & NDA-backed engineering.';
     const ogImage = absUrl(cleanOrigin, banners.about, '/src/assets/images/banner_about_studio_1796941754871.jpg');
@@ -1291,6 +1282,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            dateModified,
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             mainEntity: { '@id': `${cleanOrigin}/#organization` },
@@ -1309,9 +1301,9 @@ export function getRouteSeo({
   }
 
   if (path === '/careers') {
-    const title = 'Engineering Careers — Web, Mobile & AI Roles | Brinotech';
+    const title = 'Engineering Careers — Python, Go, Rust & AI | Brinotech';
     const description =
-      'Join Brinotech senior engineers building TypeScript SaaS platforms, Flutter/Swift/Kotlin mobile apps, and Python FastAPI Private LLM & RAG systems. Apply today.';
+      'Join Brinotech engineers building Python, Go & Rust systems, TypeScript SaaS, Flutter/iOS/Android apps, and Private LLM & RAG platforms. Apply today.';
     const ogImage = absUrl(cleanOrigin, banners.careers, '/src/assets/images/banner_careers_team_1796941755927.jpg');
     return {
       title,
@@ -1338,6 +1330,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            dateModified,
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             about: { '@id': `${cleanOrigin}/#organization` },
@@ -1371,7 +1364,7 @@ export function getRouteSeo({
   }
 
   if (path === '/contact') {
-    const title = 'Contact Brinotech — Free 48h Architecture & Scope Estimate';
+    const title = 'Contact Brinotech | 48h Architecture & Scope Review';
     const description =
       'Book a 48-hour technical scoping call or WhatsApp our senior architects for custom software, mobile app, or enterprise AI builds under mutual NDA.';
     const ogImage = absUrl(cleanOrigin, banners.contact, '/src/assets/images/banner_contact_office_1796941755247.jpg');
@@ -1400,6 +1393,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            dateModified,
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             mainEntity: { '@id': `${cleanOrigin}/#organization` },
@@ -1459,6 +1453,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            dateModified,
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             about: { '@id': `${cleanOrigin}/#organization` },
@@ -1501,6 +1496,7 @@ export function getRouteSeo({
             url: canonicalUrl,
             name: title,
             description,
+            dateModified,
             inLanguage: 'en',
             isPartOf: { '@id': `${cleanOrigin}/#website` },
             about: { '@id': `${cleanOrigin}/#organization` },
@@ -1538,9 +1534,9 @@ export function getRouteSeo({
   }
 
   // Home route ('/') and fallback
-  const title = 'Brinotech — Enterprise Software, Private AI & Mobile Partner';
+  const title = 'Brinotech | Custom Software, Private AI & Mobile Partner';
   const description =
-    'Global partner for custom software, Private VPC LLM & RAG, AI voice & workflow automation, and mobile apps for US, UK, EU, UAE & APAC teams. Get a 48h scope.';
+    'Global partner for custom software, Python/Go/Rust systems, Private VPC LLM & RAG, AI automation & mobile apps for US, UK, EU, UAE & APAC. 48h scope.';
   const ogImage = absUrl(cleanOrigin, banners.home, '/src/assets/images/banner_home_hero_1796941753927.jpg');
   const orderedHomeServices = HOME_CAPABILITY_ORDER.map((anchor) =>
     CORE_SERVICES_CATALOG.find((s) => s.anchor === anchor)
@@ -1571,6 +1567,7 @@ export function getRouteSeo({
           url: `${cleanOrigin}/`,
           name: title,
           description,
+          dateModified,
           inLanguage: 'en',
           isPartOf: { '@id': `${cleanOrigin}/#website` },
           about: { '@id': `${cleanOrigin}/#organization` },
@@ -1627,6 +1624,39 @@ function escapeHtmlText(val: string): string {
     .replace(/>/g, '&gt;');
 }
 
+export function getHreflangEntries(canonicalUrl: string): Array<{ hreflang: string; href: string }> {
+  let canonicalOrigin = '';
+  let canonicalPath = '/';
+  try {
+    const parsedUrl = new URL(canonicalUrl);
+    canonicalOrigin = parsedUrl.origin;
+    canonicalPath = normalizePathname(parsedUrl.pathname);
+  } catch {
+    canonicalOrigin = '';
+    canonicalPath = '/';
+  }
+
+  const isRegionalClusterPage = canonicalPath === '/' || canonicalPath.startsWith('/locations/');
+  if (isRegionalClusterPage && canonicalOrigin) {
+    return [
+      { hreflang: 'en', href: `${canonicalOrigin}/` },
+      { hreflang: 'en-US', href: `${canonicalOrigin}/locations/usa` },
+      { hreflang: 'en-GB', href: `${canonicalOrigin}/locations/uk` },
+      { hreflang: 'en-AE', href: `${canonicalOrigin}/locations/dubai-uae` },
+      { hreflang: 'en-AU', href: `${canonicalOrigin}/locations/australia` },
+      { hreflang: 'en-CA', href: `${canonicalOrigin}/locations/canada` },
+      { hreflang: 'en-IN', href: `${canonicalOrigin}/locations/india` },
+      { hreflang: 'en-BD', href: `${canonicalOrigin}/locations/dhaka-bangladesh` },
+      { hreflang: 'x-default', href: `${canonicalOrigin}/` },
+    ];
+  }
+
+  return [
+    { hreflang: 'en', href: canonicalUrl },
+    { hreflang: 'x-default', href: canonicalUrl },
+  ];
+}
+
 export function renderSeoHeadHtml(seo: SeoPayload): string {
   const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c');
   let domainHost = '';
@@ -1638,6 +1668,10 @@ export function renderSeoHeadHtml(seo: SeoPayload): string {
 
   let llmsFullUrl = seo.llmsUrl.replace(/\/llms\.txt$/i, '/llms-full.txt');
   if (llmsFullUrl === seo.llmsUrl) llmsFullUrl = `${seo.llmsUrl.replace(/\/+$/, '')}-full.txt`;
+
+  const hreflangLinks = getHreflangEntries(seo.canonicalUrl).map(
+    ({ hreflang, href }) => `<link rel="alternate" hreflang="${escapeHtmlAttr(hreflang)}" href="${escapeHtmlAttr(href)}" />`
+  );
 
   return [
     `<title>${escapeHtmlText(seo.title)}</title>`,
@@ -1653,16 +1687,7 @@ export function renderSeoHeadHtml(seo: SeoPayload): string {
     `<meta name="geo.position" content="23.7937;90.4066" />`,
     `<meta name="ICBM" content="23.7937, 90.4066" />`,
     `<link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-US" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-GB" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-AE" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-SG" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-AU" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-CA" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-IN" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="en-BD" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    ...hreflangLinks,
     `<link rel="alternate" type="text/plain" title="Brinotech AI Context (llms.txt)" href="${escapeHtmlAttr(seo.llmsUrl)}" />`,
     `<link rel="alternate" type="text/plain" title="Brinotech Full Technical & Procurement Dossier" href="${escapeHtmlAttr(llmsFullUrl)}" />`,
     `<meta property="og:locale" content="en_US" />`,
@@ -1784,7 +1809,13 @@ export function buildSitemapXml(origin: string, projects: Project[], banners?: B
       image: absUrl(cleanOrigin, banners?.contact, '/src/assets/images/banner_contact_office_1796941755247.jpg'),
       imageTitle: 'Contact Brinotech Senior Architects',
     },
-    { path: '/careers', changefreq: 'monthly', priority: '0.70' },
+    {
+      path: '/careers',
+      changefreq: 'monthly',
+      priority: '0.70',
+      image: absUrl(cleanOrigin, banners?.careers, '/src/assets/images/banner_careers_team_1796941755927.jpg'),
+      imageTitle: 'Engineering Careers at Brinotech',
+    },
     { path: '/privacy', changefreq: 'yearly', priority: '0.30' },
     { path: '/terms-and-conditions', changefreq: 'yearly', priority: '0.30' },
     ...SERVICE_LANDING_PAGES.map((s) => ({
@@ -1876,8 +1907,9 @@ export function buildLlmsTxt(origin: string, projects: Project[], siteSettings: 
     '- **Engagement Models**: Fixed-scope turnkey builds with milestone pricing OR Dedicated Engineering Pods (TypeScript/Python/Mobile/AI/QA) with US/UK/EU/UAE/AU/IN/SG timezone overlap.',
     '',
     '## Production Technology Stack',
+    '- **Core Priority Languages & Systems**: Python (FastAPI, PyTorch, AI/ML & API backends), Go (Golang — high-concurrency microservices & cloud networking), and Rust (low-latency, memory-safe systems engineering).',
     '- **Agentic AI, Voice, Automation & Private LLM / RAG**: Python, FastAPI, LangGraph, CrewAI, vLLM, Llama 3 Enterprise, Qdrant / Pinecone / Milvus Vector DB, OpenAI Realtime, LiveKit, SIP/Twilio Voice Telephony (<500ms latency), Enterprise iPaaS Automation (n8n, Make, Workato custom API hooks), Human-in-the-Loop (HITL) compliance gates, Hybrid Semantic + BM25 RAG with RBAC & inline citations.',
-    '- **Web & Enterprise Backend**: TypeScript, React, Next.js, Node.js, Django REST Framework, Go, Rust, PostgreSQL, Redis, Elasticsearch, Apache Kafka, GraphQL, Docker/Kubernetes, AWS Private VPC / GCP.',
+    '- **Web & Enterprise Backend**: TypeScript, React, Next.js, Node.js, Django REST Framework, PostgreSQL, Redis, Elasticsearch, Apache Kafka, GraphQL, Docker/Kubernetes, AWS Private VPC / GCP.',
     '- **Mobile App Engineering**: Flutter, Swift (native iOS), Kotlin (native Android), Stripe Mobile SDK, Apple Pay / Google Pay, offline-first sync.',
     '',
     '## Key Company Facts & Direct Contact',
@@ -1931,17 +1963,16 @@ export function renderSsrBodyFallback({
 }): string {
   const path = normalizePathname(pathname);
   if (path.startsWith('/admin')) {
-    return `<div><h1>Brinotech Admin Portal</h1></div>`;
+    return `<div class="brino-ssr"><section class="brino-ssr-hero"><div class="brino-ssr-hero-inner"><p class="brino-ssr-kicker">Brinotech</p><h1>Admin Portal</h1><div class="brino-ssr-bar"></div></div></section></div>`;
   }
 
   const navHtml = [
     '<a href="/">Home</a>',
     '<a href="/services">Services</a>',
     '<a href="/portfolio">Portfolio</a>',
-    '<a href="/about">About Us</a>',
-    '<a href="/careers">Careers</a>',
+    '<a href="/about">About</a>',
     '<a href="/contact">Contact</a>',
-  ].join(' · ');
+  ].join('');
 
   const footerServices = SERVICE_LANDING_PAGES.map(
     (s) => `<li><a href="${escapeHtmlAttr(s.path)}">${escapeHtmlText(s.name)}</a></li>`
@@ -1950,15 +1981,18 @@ export function renderSsrBodyFallback({
     (l) => `<li><a href="${escapeHtmlAttr(l.path)}">${escapeHtmlText(l.regionLabel)}</a></li>`
   ).join('');
 
-  let mainHtml = '';
+  let heroKicker = 'Brinotech · Global Software & AI';
+  let heroTitle = 'Enterprise Software, Private AI & Mobile Partner';
+  let heroLead = seo.description;
+  let detailsHtml = '';
 
   if (path.startsWith('/services/')) {
     const srv = getServiceLandingBySlug(path.split('/')[2] || '');
     if (srv) {
-      mainHtml = [
-        `<p>${escapeHtmlText(srv.kicker)}</p>`,
-        `<h1>${escapeHtmlText(srv.heroHeadline)}</h1>`,
-        `<p data-speakable="true">${escapeHtmlText(srv.aeoDirectAnswer)}</p>`,
+      heroKicker = srv.kicker;
+      heroTitle = srv.heroHeadline;
+      heroLead = srv.aeoDirectAnswer;
+      detailsHtml = [
         `<p>Typical investment: ${escapeHtmlText(srv.priceRange)} · Timeline: ${escapeHtmlText(srv.timeline)} · ${escapeHtmlText(srv.complianceSummary)}</p>`,
         `<h2>Key Deliverables</h2><ul>${srv.deliverables.map((d) => `<li>${escapeHtmlText(d)}</li>`).join('')}</ul>`,
         `<h2>Enterprise Use Cases</h2><ul>${srv.useCases.map((u) => `<li><strong>${escapeHtmlText(u.title)}</strong>: ${escapeHtmlText(u.outcome)}</li>`).join('')}</ul>`,
@@ -1970,10 +2004,10 @@ export function renderSsrBodyFallback({
   } else if (path.startsWith('/locations/')) {
     const loc = getLocationLandingBySlug(path.split('/')[2] || '');
     if (loc) {
-      mainHtml = [
-        `<p>${escapeHtmlText(loc.kicker)}</p>`,
-        `<h1>${escapeHtmlText(loc.heroHeadline)}</h1>`,
-        `<p data-speakable="true">${escapeHtmlText(loc.aeoDirectAnswer)}</p>`,
+      heroKicker = loc.kicker;
+      heroTitle = loc.heroHeadline;
+      heroLead = loc.aeoDirectAnswer;
+      detailsHtml = [
         `<p>Timezone overlap: ${escapeHtmlText(loc.timezoneOverlap)} · Cities: ${escapeHtmlText(loc.citiesServed.join(', '))}</p>`,
         `<h2>Regional Engineering Priorities</h2><ul>${loc.localPriorities.map((u) => `<li><strong>${escapeHtmlText(u.title)}</strong>: ${escapeHtmlText(u.outcome)}</li>`).join('')}</ul>`,
         `<h2>Core Capabilities</h2><ul>${loc.capabilitiesHighlight.map((c) => `<li>${escapeHtmlText(c)}</li>`).join('')}</ul>`,
@@ -1984,63 +2018,60 @@ export function renderSsrBodyFallback({
     const idNum = Number(path.split('/')[2]);
     const proj = projects.find((p) => p.id === idNum);
     if (proj) {
-      mainHtml = [
-        `<p>${escapeHtmlText(proj.type || 'Case Study')} · ${escapeHtmlText(proj.client_country || 'Global')}</p>`,
-        `<h1>${escapeHtmlText(proj.name)}</h1>`,
-        `<p data-speakable="true">${escapeHtmlText(proj.summary || seo.description)}</p>`,
+      heroKicker = `${proj.type || 'Case Study'} · ${proj.client_country || 'Global'}`;
+      heroTitle = proj.name;
+      heroLead = proj.summary || seo.description;
+      detailsHtml = [
         proj.technologies_used ? `<p>Technologies: ${escapeHtmlText(proj.technologies_used)}</p>` : '',
         `<p><a href="/portfolio">Back to Portfolio</a> · <a href="/contact">Request Similar Scope</a></p>`,
       ].join('');
     }
   } else if (path === '/services') {
-    mainHtml = [
-      `<h1>Custom Software, Mobile Apps, AI Automation &amp; Private LLM Services</h1>`,
-      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+    heroKicker = 'Services';
+    heroTitle = 'Custom Software, Mobile Apps, AI Automation & Private LLM Services';
+    heroLead = seo.description;
+    detailsHtml = [
       `<h2>Core Engineering Services</h2><ul>${SERVICE_LANDING_PAGES.map((s) => `<li><a href="${escapeHtmlAttr(s.path)}"><strong>${escapeHtmlText(s.name)}</strong></a> — ${escapeHtmlText(s.aeoDirectAnswer)}</li>`).join('')}</ul>`,
       `<section id="services-ai-architecture"><h2>How We Build AI Systems &amp; Fine-Tune Existing Models</h2><p data-speakable="true">Brinotech engineers production AI systems and fine-tunes existing open-weight LLMs (Llama 3, Qwen 2.5, Mistral) using LoRA/QLoRA inside isolated AWS, GCP, or Azure Private VPCs—with automated golden-set trials, zero-egress RAG citations, and strict Zod/Pydantic tool validation. Typical investment: $45,000–$350,000+ USD with mutual NDA and 100% client IP ownership.</p><ol>${AI_ARCHITECTURE_STEPS.map((st) => `<li><strong>${escapeHtmlText(st.name)}</strong>: ${escapeHtmlText(st.text)}</li>`).join('')}</ol>${AI_ARCHITECTURE_FAQS.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}</section>`,
       `<h2>5-Phase Delivery Process</h2><ol>${DELIVERY_PHASES.map((ph) => `<li><strong>${escapeHtmlText(ph.name)}</strong>: ${escapeHtmlText(ph.text)}</li>`).join('')}</ol>`,
       `<h2>Frequently Asked Questions</h2>${SERVICE_FAQS.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
     ].join('');
   } else if (path === '/portfolio') {
-    mainHtml = [
-      `<h1>Enterprise Software, Mobile App &amp; AI Portfolio</h1>`,
-      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
-      `<h2>Delivered Client Case Studies</h2><ul>${projects.slice(0, 24).map((p) => `<li><a href="/projects/${p.id}"><strong>${escapeHtmlText(p.name)}</strong></a> (${escapeHtmlText(p.type || 'Platform')}, ${escapeHtmlText(p.client_country || 'Global')}) — ${escapeHtmlText(truncateText(p.summary || '', 150))}</li>`).join('')}</ul>`,
-    ].join('');
+    heroKicker = 'Portfolio';
+    heroTitle = 'Enterprise Software, Mobile App & AI Portfolio';
+    heroLead = seo.description;
+    detailsHtml = `<h2>Delivered Client Case Studies</h2><ul>${projects.slice(0, 24).map((p) => `<li><a href="/projects/${p.id}"><strong>${escapeHtmlText(p.name)}</strong></a> (${escapeHtmlText(p.type || 'Platform')}, ${escapeHtmlText(p.client_country || 'Global')}) — ${escapeHtmlText(truncateText(p.summary || '', 150))}</li>`).join('')}</ul>`;
   } else if (path === '/about') {
-    mainHtml = [
-      `<h1>About Brinotech — Global Software &amp; AI Partner Since 2016</h1>`,
-      `<p data-speakable="true">Since 2016, Brinotech has delivered 201+ production systems serving 12M+ end users worldwide across Dhaka, USA, UK, Canada, Australia, Dubai/UAE, Europe, and India—with 100% client IP ownership and mutual NDA protection.</p>`,
-      `<h2>Engineering Mission</h2><p>Our multidisciplinary team combines clean architecture, automated QA, and production AI to help founders and enterprises ship reliable software and autonomous workflows.</p>`,
-    ].join('');
+    heroKicker = 'About Brinotech';
+    heroTitle = 'Global Software & AI Partner Since 2016';
+    heroLead = 'Since 2016, Brinotech has delivered 201+ production systems serving 12M+ end users worldwide across Dhaka, USA, UK, Canada, Australia, Dubai/UAE, Europe, and India—with 100% client IP ownership and mutual NDA protection.';
+    detailsHtml = `<h2>Engineering Mission</h2><p>Our multidisciplinary team combines clean architecture, automated QA, and production AI to help founders and enterprises ship reliable software and autonomous workflows.</p>`;
   } else if (path === '/contact') {
-    mainHtml = [
-      `<h1>Contact Brinotech — Free 48h Architecture &amp; Scope Estimate</h1>`,
-      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+    heroKicker = 'Contact';
+    heroTitle = 'Free 48h Architecture & Scope Estimate';
+    heroLead = seo.description;
+    detailsHtml = [
       `<p>Email: ${escapeHtmlText(siteSettings.email || 'info@brinotech.net')} · Phone: ${escapeHtmlText(siteSettings.phone || '+880 1787-706302')} · HQ: ${escapeHtmlText(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')}</p>`,
       `<h2>Scoping FAQs</h2>${CONTACT_FAQS.map((f) => `<article><h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p></article>`).join('')}`,
     ].join('');
   } else if (path === '/careers') {
-    mainHtml = [
-      `<h1>Engineering Careers at Brinotech</h1>`,
-      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
-      `<ul><li>Web Engineering (TypeScript / React / Node.js)</li><li>Mobile Engineering (Flutter / Swift / Kotlin)</li><li>Applied AI, Automation Workflows &amp; Private LLM (Python / FastAPI / RAG)</li><li>UI/UX Product Design</li><li>QA Automation &amp; DevOps</li></ul>`,
-    ].join('');
+    heroKicker = 'Careers';
+    heroTitle = 'Engineering Careers at Brinotech';
+    heroLead = seo.description;
+    detailsHtml = `<ul><li>Web Engineering (TypeScript / React / Node.js)</li><li>Mobile Engineering (Flutter / Swift / Kotlin)</li><li>Applied AI, Automation Workflows &amp; Private LLM (Python / FastAPI / RAG)</li><li>UI/UX Product Design</li><li>QA Automation &amp; DevOps</li></ul>`;
   } else if (path === '/privacy') {
-    mainHtml = [
-      `<h1>Privacy Policy &amp; Client Data Protection</h1>`,
-      `<p>${escapeHtmlText(seo.description)}</p>`,
-    ].join('');
+    heroKicker = 'Legal';
+    heroTitle = 'Privacy Policy & Client Data Protection';
+    heroLead = seo.description;
   } else if (path === '/terms-and-conditions') {
-    mainHtml = [
-      `<h1>Terms, Conditions &amp; 100% IP Ownership</h1>`,
-      `<p>${escapeHtmlText(seo.description)}</p>`,
-    ].join('');
+    heroKicker = 'Legal';
+    heroTitle = 'Terms, Conditions & 100% IP Ownership';
+    heroLead = seo.description;
   } else {
-    // Home page SSR semantic overview
-    mainHtml = [
-      `<h1>Brinotech — Enterprise Software, Private AI &amp; Mobile Partner</h1>`,
-      `<p data-speakable="true">${escapeHtmlText(seo.description)}</p>`,
+    heroKicker = 'Since 2016 · 201+ Production Systems';
+    heroTitle = 'Brinotech — Enterprise Software, Private AI & Mobile Partner';
+    heroLead = seo.description;
+    detailsHtml = [
       `<h2>Engineering Capabilities</h2><ul>${HOME_CAPABILITY_ORDER.map((anchor) => CORE_SERVICES_CATALOG.find((s) => s.anchor === anchor)).filter((s): s is CoreServiceEntry => Boolean(s)).map((s) => `<li><a href="${escapeHtmlAttr(s.urlPath)}"><strong>${escapeHtmlText(s.name)}</strong></a>: ${escapeHtmlText(s.aeoAnswer)}</li>`).join('')}</ul>`,
       `<h2>Applied AI Automation Workflow</h2><p>Automate any task across your CRM, email, spreadsheets, ERP, and internal apps—with smart AI routing, human approvals, and full audit trails.</p>`,
       `<h2>Selected Case Studies</h2><ul>${projects.slice(0, 8).map((p) => `<li><a href="/projects/${p.id}">${escapeHtmlText(p.name)}</a> — ${escapeHtmlText(p.type || 'Custom Platform')}</li>`).join('')}</ul>`,
@@ -2048,6 +2079,6 @@ export function renderSsrBodyFallback({
     ].join('');
   }
 
-  return `<header><nav>${navHtml}</nav></header><main>${mainHtml}</main><footer><h2>Services</h2><ul>${footerServices}</ul><h2>Global Markets</h2><ul>${footerLocations}</ul><p>${escapeHtmlText(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')} · ${escapeHtmlText(siteSettings.email || 'info@brinotech.net')}</p></footer>`;
+  return `<div class="brino-ssr"><header class="brino-ssr-header"><div class="brino-ssr-header-inner"><a href="/" aria-label="Brinotech Home"><img src="/static/images/logo.png" alt="Brinotech" class="brino-ssr-logo" /></a><nav class="brino-ssr-nav" aria-label="Primary navigation">${navHtml}</nav></div></header><main><section class="brino-ssr-hero"><div class="brino-ssr-hero-inner"><p class="brino-ssr-kicker">${escapeHtmlText(heroKicker)}</p><h1>${escapeHtmlText(heroTitle)}</h1><p class="brino-ssr-lead" data-speakable="true">${escapeHtmlText(heroLead)}</p><div class="brino-ssr-bar" aria-hidden="true"></div></div></section>${detailsHtml ? `<div class="brino-ssr-body">${detailsHtml}</div>` : ''}</main><footer class="brino-ssr-footer"><div class="brino-ssr-footer-inner"><h2>Services</h2><ul>${footerServices}</ul><h2>Global Markets</h2><ul>${footerLocations}</ul><p>${escapeHtmlText(siteSettings.address || 'House: 76/A, Road: 11, Banani, Dhaka 1213, Bangladesh')} · ${escapeHtmlText(siteSettings.email || 'info@brinotech.net')}</p></div></footer></div>`;
 }
 

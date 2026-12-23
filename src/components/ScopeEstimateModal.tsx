@@ -462,20 +462,20 @@ export function ScopeEstimateModal() {
                 </div>
 
                 <div className="mt-auto rounded-xl bg-white/5 border border-[#fbac3b]/35 p-4">
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4 pb-3 mb-3 border-b border-white/10">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pb-3 mb-3 border-b border-white/10">
                     <div className="min-w-0">
                       <span className="block text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
                         Indicative Investment
                       </span>
-                      <strong className="text-sm sm:text-lg font-extrabold text-[#fbac3b] tabular-nums whitespace-nowrap">
+                      <strong className="text-base sm:text-lg font-extrabold text-[#fbac3b] tabular-nums">
                         {activeData.budget}
                       </strong>
                     </div>
-                    <div className="border-l border-white/10 pl-3 sm:pl-4 min-w-0">
+                    <div className="border-t pt-3 sm:border-t-0 sm:pt-0 sm:border-l border-white/10 sm:pl-4 min-w-0">
                       <span className="block text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">
                         Typical Timeline
                       </span>
-                      <strong className="text-sm sm:text-lg font-extrabold text-[#fbac3b] tabular-nums whitespace-nowrap">
+                      <strong className="text-base sm:text-lg font-extrabold text-[#fbac3b] tabular-nums">
                         {timeline}
                       </strong>
                     </div>
@@ -618,7 +618,7 @@ export function ScopeEstimateModal() {
                                   ))}
                                 </select>
                               </div>
-                              <div className="grid grid-cols-5 gap-1.5">
+                              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                                 {businessDays.map((day) => {
                                   const selected = callDate === day.value;
                                   return (

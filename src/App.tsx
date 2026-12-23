@@ -222,7 +222,19 @@ function AppRoutes() {
       <ScrollProgressBar />
       <Header />
       <main className="flex-1">
-        <Suspense fallback={<div className="min-h-[70vh] bg-white" />}>
+        <Suspense
+          fallback={
+            <div className="min-h-[80vh] bg-white" aria-busy="true">
+              <div className="bg-[#0b1120] pt-28 pb-16 sm:pt-32 sm:pb-20">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+                  <div className="h-3 w-28 rounded-full bg-[#fbac3b]/40" />
+                  <div className="h-10 w-3/4 max-w-xl rounded-lg bg-white/10" />
+                  <div className="h-5 w-2/3 max-w-lg rounded-lg bg-white/5" />
+                </div>
+              </div>
+            </div>
+          }
+        >
           <div key={currentPath}>{content}</div>
         </Suspense>
       </main>

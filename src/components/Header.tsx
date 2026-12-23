@@ -69,7 +69,6 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<MenuKey | null>(null);
-  const [mobileExpanded, setMobileExpanded] = useState<MenuKey | null>(null);
 
   const closeTimerRef = useRef<number | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -339,7 +338,7 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile & Tablet Compact Bullet Accordion */}
+      {/* Mobile & Tablet Direct Navigation Menu (No Nested Dropdown Lists) */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -354,77 +353,35 @@ export function Header() {
                 href="/"
                 onClick={(e) => {
                   e.preventDefault();
+                  setMobileOpen(false);
                   navigate('/');
                 }}
-                className={`min-h-[44px] flex items-center px-3 py-2 rounded-lg text-[15px] font-semibold transition-colors ${
-                  currentPath === '/' ? 'text-[#fbac3b] bg-white/5' : 'text-slate-200 hover:text-white'
+                className={`min-h-[46px] flex items-center px-3 py-2.5 rounded-lg text-[15px] font-semibold transition-colors ${
+                  currentPath === '/' ? 'text-[#fbac3b] bg-white/5' : 'text-slate-200 hover:text-white hover:bg-white/[0.04]'
                 }`}
               >
                 Home
               </a>
 
               {MENU_ITEMS.map((menu) => {
-                const expanded = mobileExpanded === menu.key;
                 const active = isMenuActive(menu.key);
-                const bullets = getBullets(menu.key);
 
                 return (
-                  <div key={menu.key}>
-                    <a
-                      href={menu.path}
-                      aria-expanded={expanded}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        prefetchRoute(menu.path);
-                        if (expanded || bullets.length === 0) {
-                          setMobileOpen(false);
-                          navigate(menu.path);
-                        } else {
-                          setMobileExpanded(menu.key);
-                        }
-                      }}
-                      className={`w-full min-h-[44px] flex items-center px-3 py-2 rounded-lg text-[15px] font-semibold transition-colors cursor-pointer text-left ${
-                        active || expanded ? 'text-[#fbac3b]' : 'text-slate-200 hover:text-white'
-                      }`}
-                    >
-                      <span>{menu.label}</span>
-                    </a>
-
-                    <AnimatePresence initial={false}>
-                      {expanded && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.16 }}
-                          className="overflow-hidden mx-2 mb-2 rounded-xl bg-white/[0.04] border border-white/10 p-1.5 list-none space-y-0.5"
-                        >
-                          {bullets.map((item) => {
-                            const itemActive = Boolean(
-                              item.path &&
-                                !item.path.includes('#') &&
-                                currentPath === item.path
-                            );
-                            return (
-                              <li key={`${menu.key}-${item.label}`}>
-                                <button
-                                  type="button"
-                                  onClick={() => handleSelectBullet(item)}
-                                  className={`w-full flex items-center px-3.5 py-2.5 rounded-lg text-left text-sm transition-colors cursor-pointer ${
-                                    itemActive
-                                      ? 'bg-white/[0.08] text-[#fbac3b] font-semibold'
-                                      : 'font-medium text-slate-200 hover:text-white hover:bg-white/[0.07]'
-                                  }`}
-                                >
-                                  <span className="truncate">{item.label}</span>
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                  <a
+                    key={menu.key}
+                    href={menu.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      prefetchRoute(menu.path);
+                      setMobileOpen(false);
+                      navigate(menu.path);
+                    }}
+                    className={`w-full min-h-[46px] flex items-center px-3 py-2.5 rounded-lg text-[15px] font-semibold transition-colors cursor-pointer text-left ${
+                      active ? 'text-[#fbac3b] bg-white/5' : 'text-slate-200 hover:text-white hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <span>{menu.label}</span>
+                  </a>
                 );
               })}
 

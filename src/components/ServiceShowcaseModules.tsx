@@ -386,16 +386,16 @@ export const SERVICE_EDITORIAL: Record<string, ServiceEditorialConfig> = {
       },
       gallery: [
         {
-          src: '/src/assets/images/ui_web_voxbridge_voice_ai_1796943314222.jpg',
-          alt: 'Call operations screen displaying live summaries and warm transfers',
-          label: 'Clean Summaries in Your CRM',
-          caption: 'Every call logs structured notes, booking IDs, and the reason for any transfer.',
+          src: '/src/assets/images/srv_ai_voice_studio_1797974657456.jpg',
+          alt: 'Acoustic voice engineering studio tuning low-latency telephony pipelines',
+          label: 'Tuned for Real Phone Noise',
+          caption: 'Tested across mobile speakerphones, road noise, and bilingual callers before launch.',
         },
         {
-          src: '/src/assets/images/ui_stock_ai_voice_software_1796990668703.jpg',
-          alt: 'Bilingual call routing interface for clinics and dispatch lines',
-          label: 'Switches Languages Mid-Call',
-          caption: 'Handles English and Arabic naturally while masking sensitive caller details.',
+          src: '/src/assets/images/real_ai_voice_agent_dev_1796990198799.jpg',
+          alt: 'Engineer reviewing live voice turn waveforms and SIP latency',
+          label: 'Live Audio Profiling',
+          caption: 'Streaming STT, tool calling, and TTS tuned together under 500ms.',
         },
       ],
     },
@@ -719,7 +719,7 @@ function CustomSoftwareModule({ onScope }: { onScope: () => void }) {
         ];
 
   return (
-    <div className="rounded-2xl bg-[#0b1120] text-white p-6 sm:p-8 lg:p-10 border border-slate-800">
+    <div className="rounded-2xl bg-[#0b1120] text-white p-5 sm:p-8 lg:p-10 border border-slate-800">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7 pb-6 border-b border-white/10">
         <div className="max-w-xl">
           <p className="text-xs font-semibold tracking-wider text-[#fbac3b] uppercase mb-1.5">
@@ -729,13 +729,13 @@ function CustomSoftwareModule({ onScope }: { onScope: () => void }) {
             What Changes After Modernization
           </h3>
         </div>
-        <div className="inline-flex p-1 rounded-xl bg-white/[0.08] shrink-0 self-start">
+        <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-white/[0.08] w-full sm:w-auto sm:self-start">
           {(['legacy', 'modern'] as const).map((k) => (
             <button
               key={k}
               type="button"
               onClick={() => setMode(k)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 mode === k ? 'bg-[#fbac3b] text-[#0f172a]' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -814,7 +814,7 @@ function CustomSoftwareModule({ onScope }: { onScope: () => void }) {
         <button
           type="button"
           onClick={onScope}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
         >
           <span>Plan My Upgrade</span>
           <ArrowRight className="w-4 h-4" />
@@ -874,7 +874,7 @@ function PrivateLlmModule({
             Pick Your Privacy Level
           </h3>
         </div>
-        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl shrink-0 self-start">
+        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl w-full sm:w-auto sm:self-start">
           {(
             [
               { id: 'vpc', label: 'Private VPC' },
@@ -886,7 +886,7 @@ function PrivateLlmModule({
               key={t.id}
               type="button"
               onClick={() => setSelected(t.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 selected === t.id ? 'bg-[#fbac3b] text-[#0f172a]' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -904,20 +904,20 @@ function PrivateLlmModule({
           </span>
           <span className="text-[11px] font-medium text-slate-400">Encrypted mTLS</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {info.hops.map((hop, idx) => (
             <div
               key={hop}
               className="rounded-lg bg-[#0f172a] border border-white/10 px-4 py-3 flex items-center justify-between gap-2"
             >
-              <div>
+              <div className="min-w-0">
                 <span className="block font-[var(--font-mono)] text-[10px] font-bold text-[#fbac3b] mb-0.5 tabular-nums">
                   0{idx + 1}
                 </span>
-                <span className="text-xs sm:text-sm font-bold text-white">{hop}</span>
+                <span className="text-xs sm:text-sm font-bold text-white break-words">{hop}</span>
               </div>
               {idx < info.hops.length - 1 && (
-                <ArrowRight className="w-3.5 h-3.5 text-slate-500 hidden sm:block shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-3.5 h-3.5 text-slate-500 hidden lg:block shrink-0" aria-hidden="true" />
               )}
             </div>
           ))}
@@ -959,15 +959,15 @@ function PrivateLlmModule({
         <button
           type="button"
           onClick={onViewBlueprint}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold text-center cursor-pointer transition-colors"
         >
           <span>See Code &amp; Diagram Blueprint</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4 shrink-0" />
         </button>
         <button
           type="button"
           onClick={onScope}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-white/25 hover:border-[#fbac3b] text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-white/25 hover:border-[#fbac3b] text-white text-sm font-bold text-center cursor-pointer transition-colors"
         >
           <span>Scope $45k–$350k+ Build</span>
         </button>
@@ -1029,13 +1029,13 @@ function AutomationModule({ onScope }: { onScope: () => void }) {
             See How a Multi-Step Flow Runs
           </h3>
         </div>
-        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl shrink-0 self-start">
+        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl w-full sm:w-auto sm:self-start">
           {flows.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setActive(f.id)}
-              className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 active === f.id ? 'bg-[#fbac3b] text-[#0f172a]' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -1052,7 +1052,7 @@ function AutomationModule({ onScope }: { onScope: () => void }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.16 }}
-          className="relative grid grid-cols-1 sm:grid-cols-5 gap-3 mb-7"
+          className="relative grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-7"
         >
           {current.steps.map((st, idx) => (
             <div
@@ -1064,7 +1064,7 @@ function AutomationModule({ onScope }: { onScope: () => void }) {
                   0{idx + 1}
                 </span>
                 {idx < current.steps.length - 1 && (
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-500 hidden sm:block" aria-hidden="true" />
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-500 hidden lg:block" aria-hidden="true" />
                 )}
               </div>
               <div>
@@ -1084,7 +1084,7 @@ function AutomationModule({ onScope }: { onScope: () => void }) {
         <button
           type="button"
           onClick={onScope}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
         >
           <span>Automate This Flow</span>
           <ArrowRight className="w-4 h-4" />
@@ -1147,13 +1147,13 @@ function VoiceAgentModule({ onScope }: { onScope: () => void }) {
             Where the {cur.totalMs} Turn Budget Goes
           </h3>
         </div>
-        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl shrink-0 self-start">
+        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl w-full sm:w-auto sm:self-start">
           {scenarios.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => setActive(s.id)}
-              className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 active === s.id ? 'bg-[#fbac3b] text-[#0f172a]' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -1201,7 +1201,7 @@ function VoiceAgentModule({ onScope }: { onScope: () => void }) {
         <button
           type="button"
           onClick={onScope}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
         >
           <span>Request Voice Pilot</span>
           <ArrowRight className="w-4 h-4" />
@@ -1255,13 +1255,13 @@ function MobileStrategyModule({ onScope }: { onScope: () => void }) {
             Flutter or Native? Match It to Your App
           </h3>
         </div>
-        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl shrink-0 self-start">
+        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl w-full sm:w-auto sm:self-start">
           {options.map((o) => (
             <button
               key={o.id}
               type="button"
               onClick={() => setActive(o.id)}
-              className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 active === o.id ? 'bg-[#fbac3b] text-[#0f172a]' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -1309,7 +1309,7 @@ function MobileStrategyModule({ onScope }: { onScope: () => void }) {
         <button
           type="button"
           onClick={onScope}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
         >
           <span>Estimate App Build</span>
           <ArrowRight className="w-4 h-4" />
@@ -1360,13 +1360,13 @@ function WebArchitectureModule({ onScope }: { onScope: () => void }) {
             How We Set Up Each Type of Web Platform
           </h3>
         </div>
-        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl shrink-0 self-start">
+        <div className="flex flex-wrap gap-1 bg-white/[0.08] p-1 rounded-xl w-full sm:w-auto sm:self-start">
           {tracks.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setActive(t.id)}
-              className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 active === t.id ? 'bg-[#fbac3b] text-[#0f172a]' : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -1411,7 +1411,7 @@ function WebArchitectureModule({ onScope }: { onScope: () => void }) {
         <button
           type="button"
           onClick={onScope}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#fbac3b] hover:bg-[#e59b2e] text-[#0f172a] text-sm font-bold whitespace-nowrap cursor-pointer transition-colors"
         >
           <span>Scope Web Platform</span>
           <ArrowRight className="w-4 h-4" />

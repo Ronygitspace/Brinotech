@@ -18,22 +18,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-    />
-    <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
     />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
+    <style>
+      html,body{margin:0;padding:0;overflow-x:clip;font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#ffffff;color:#0f172a;-webkit-font-smoothing:antialiased}
+      .brino-ssr{min-height:100vh;display:flex;flex-direction:column;background:#ffffff;color:#0f172a}
+      .brino-ssr-header{position:sticky;top:0;z-index:20;background:rgba(11,17,32,.97);border-bottom:1px solid rgba(255,255,255,.1)}
+      .brino-ssr-header-inner{max-width:1280px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+      .brino-ssr-logo{height:32px;width:auto;display:block}
+      .brino-ssr-nav{display:none;align-items:center;gap:20px}
+      .brino-ssr-nav a{color:#e2e8f0;text-decoration:none;font-size:14.5px;font-weight:600;white-space:nowrap}
+      .brino-ssr-hero{background:linear-gradient(135deg,#0b1120 0%,#0f172a 60%,#131f37 100%);color:#ffffff;padding:72px 16px 88px;min-height:76vh;display:flex;align-items:center}
+      .brino-ssr-hero-inner{max-width:1280px;width:100%;margin:0 auto}
+      .brino-ssr-kicker{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fbac3b;margin:0 0 16px}
+      .brino-ssr-hero h1{margin:0 0 18px;font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:clamp(30px,5vw,56px);font-weight:800;line-height:1.1;letter-spacing:-.025em;color:#ffffff;max-width:820px}
+      .brino-ssr-lead{margin:0;font-size:clamp(15px,2vw,18px);line-height:1.6;color:#cbd5e1;max-width:680px}
+      .brino-ssr-bar{width:64px;height:3px;border-radius:999px;background:#fbac3b;margin:28px 0 0}
+      .brino-ssr-body{max-width:1280px;width:100%;margin:0 auto;padding:56px 16px;box-sizing:border-box}
+      .brino-ssr-body h2{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:22px;font-weight:800;color:#0f172a;margin:32px 0 12px}
+      .brino-ssr-body p,.brino-ssr-body li{font-size:15px;line-height:1.65;color:#334155}
+      .brino-ssr-body ul,.brino-ssr-body ol{padding-left:20px;margin:0 0 20px}
+      .brino-ssr-body a{color:#b45309;font-weight:600;text-decoration:none}
+      .brino-ssr-footer{margin-top:auto;background:#0b1120;color:#94a3b8;padding:40px 16px;border-top:1px solid rgba(255,255,255,.08)}
+      .brino-ssr-footer-inner{max-width:1280px;margin:0 auto;font-size:13px;line-height:1.7}
+      .brino-ssr-footer h2{color:#ffffff;font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:16px 0 8px}
+      .brino-ssr-footer ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 18px}
+      .brino-ssr-footer a{color:#cbd5e1;text-decoration:none}
+      @media(min-width:640px){.brino-ssr-header-inner{padding:14px 24px}.brino-ssr-logo{height:36px}.brino-ssr-hero{padding:96px 24px 112px}.brino-ssr-body{padding:64px 24px}}
+      @media(min-width:1024px){.brino-ssr-header-inner{padding:16px 32px}.brino-ssr-logo{height:40px}.brino-ssr-nav{display:flex}.brino-ssr-hero{padding:112px 32px 128px}.brino-ssr-body{padding:72px 32px}}
+    </style>
     <!--__BRINO_BOOTSTRAP__-->
   </head>
   <body class="bg-white text-slate-900 antialiased selection:bg-[#fbac3b] selection:text-[#0f172a]">
